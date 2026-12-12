@@ -24,8 +24,8 @@ public class Check implements IApplication {
         }
         Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, null);
         var lines = new ArrayList<String>();
-        for (File dir : Objects.requireNonNull(new File(root, "setups").listFiles())) {
-            if (new File(dir, "src").exists()) lines.add(dir.getName() + "\t" + look(dir.getName()));
+        for (File dir : Objects.requireNonNull(root.listFiles())) {
+            if (new File(dir, "src/main/java/mod").exists()) lines.add(dir.getName() + "\t" + look(dir.getName()));
         }
         Collections.sort(lines);
         Files.write(out, lines);

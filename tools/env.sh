@@ -1,6 +1,8 @@
-# Shared settings. IDE files stay outside the repo: Eclipse can't import a folder that holds its own workspace.
+# Shared settings. The Gradle build is in setups/ and not the repo root because Eclipse
+# can't import a folder that holds its own workspace, which is in .cache/.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/mc-ide-sources"
+setups="$root/setups"
+cache="$root/.cache"
 results="$cache/results"
 mkdir -p "$cache/home" "$results"
 export GRADLE_USER_HOME="$cache/gradle"

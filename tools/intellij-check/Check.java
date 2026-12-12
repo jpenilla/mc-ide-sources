@@ -44,7 +44,7 @@ public class Check implements ApplicationStarter {
         DumbService.getInstance(project).waitForSmartMode();
 
         var lines = new ArrayList<String>();
-        try (var dirs = Files.list(root.resolve("setups"))) {
+        try (var dirs = Files.list(root)) {
             for (Path dir : dirs.sorted().toList()) {
                 Path main = dir.resolve("src/main/java/mod/Main.java");
                 if (Files.exists(main)) lines.add(dir.getFileName() + "\t" + ReadAction.computeBlocking(() -> look(project, main)));

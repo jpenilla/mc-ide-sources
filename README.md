@@ -12,6 +12,6 @@ tools/check.sh
 
 This imports every project in `setups` into both IDEs, with no windows, and prints what each one finds. `red` means the class is missing, and `no sources` means you'd see decompiled code.
 
-It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, to `~/.cache/mc-ide-sources`.
+It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
 
-To look around by hand, open this folder in IntelliJ, or run `tools/eclipse.sh` and import it as a Gradle project. `tools/reset.sh` makes everything fresh again.
+To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and import `setups` as a Gradle project. `tools/reset.sh` makes everything fresh again.

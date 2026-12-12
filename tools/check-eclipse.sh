@@ -13,11 +13,11 @@ sed -i "s#,plugins/#,$ecl/plugins/#" "$b/configuration/org.eclipse.equinox.simpl
 echo "check,1.0.0,file:$b/check.jar,4,false" >> "$b/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info"
 run() {
   "$ecl/eclipse" -nosplash --launcher.suppressErrors -consoleLog -application check.app -configuration "$b/configuration" -data "$b/workspace" \
-    --launcher.appendVmargs -vmargs -Duser.home="$cache/home" -Dcheck.root="$root" -Dcheck.out="$results/eclipse-$1.tsv" > "$results/eclipse-$1.log" 2>&1 \
+    --launcher.appendVmargs -vmargs -Duser.home="$cache/home" -Dcheck.root="$setups" -Dcheck.out="$results/eclipse-$1.tsv" > "$results/eclipse-$1.log" 2>&1 \
     || { echo "Eclipse failed. See $results/eclipse-$1.log"; exit 1; }
 }
 "$root/tools/reset.sh" > /dev/null
 rm -f "$results"/eclipse-*.tsv
 echo "Eclipse: fresh import..."; run fresh
-echo "Eclipse: import with jars built..."; "$root/gradlew" -q -p "$root" buildFakes 2> /dev/null; run built
+echo "Eclipse: import with jars built..."; "$setups/gradlew" -q -p "$setups" buildFakes 2> /dev/null; run built
 "$root/tools/show.sh" eclipse
