@@ -1,0 +1,51 @@
+import java.io.File;
+import java.nio.file.Files;
+import java.util.*;
+import org.eclipse.buildship.core.*;
+import org.eclipse.core.resources.*;
+import org.eclipse.core.runtime.*;
+import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.equinox.app.*;
+import org.eclipse.jdt.core.*;
+
+/** Runs inside Eclipse with no window: imports the repo with Buildship, then asks Eclipse's Java tooling what it sees. */
+public class Check implements IApplication {
+    public Object start(IApplicationContext context) throws Exception {
+        String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
+        File root = new File(System.getProperty("check.root"));
+        java.nio.file.Path out = java.nio.file.Path.of(System.getProperty("check.out"));
+        var config = BuildConfiguration.forRootProjectDirectory(root).overrideWorkspaceConfiguration(true)
+            .gradleUserHome(new File(System.getenv("GRADLE_USER_HOME"))).build();
+        var result = GradleCore.getWorkspace().createBuild(config).synchronize(new NullProgressMonitor());
+        if (!result.getStatus().isOK()) {
+            System.err.println("Import failed: " + result.getStatus());
+            if (result.getStatus().getException() != null) result.getStatus().getException().printStackTrace();
+            return 1;
+        }
+        Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, null);
+        var lines = new ArrayList<String>();
+        for (File dir : Objects.requireNonNull(new File(root, "setups").listFiles())) {
+            if (new File(dir, "src").exists()) lines.add(dir.getName() + "\t" + look(dir.getName()));
+        }
+        Collections.sort(lines);
+        Files.write(out, lines);
+        ResourcesPlugin.getWorkspace().save(true, null);
+        return 0;
+    }
+
+    static String look(String name) throws Exception {
+        IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
+        if (!project.exists()) return "project not imported";
+        IJavaProject java = JavaCore.create(project);
+        ICompilationUnit main = java.findType("mod.Main").getCompilationUnit();
+        // The same lookup as pressing F3 on hello.
+        IJavaElement[] found = main.codeSelect(main.getSource().indexOf("hello(\""), "hello".length());
+        if (found.length == 0) return "red";
+        IClassFile file = (IClassFile) found[0].getAncestor(IJavaElement.CLASS_FILE);
+        String source = file == null ? null : file.getSource();
+        if (source == null || !source.contains("SOURCES_ATTACHED")) return "no sources";
+        return source.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
+    }
+
+    public void stop() {}
+}

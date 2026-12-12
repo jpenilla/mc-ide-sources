@@ -1,0 +1,12 @@
+<idea-plugin>
+  <id>mc-ide-sources.check</id>
+  <name>Source attachment check</name>
+  <vendor>mc-ide-sources</vendor>
+  <version>1.0</version>
+  <idea-version since-build="253"/>
+  <depends>com.intellij.java</depends>
+  <depends>com.intellij.gradle</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="checkSources" implementation="check.Check"/>
+  </extensions>
+</idea-plugin>

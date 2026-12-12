@@ -1,0 +1,75 @@
+package check;
+
+import com.intellij.ide.impl.OpenProjectTask;
+import com.intellij.ide.impl.ProjectUtil;
+import com.intellij.openapi.application.*;
+import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImportListener;
+import com.intellij.openapi.project.*;
+import com.intellij.openapi.vfs.*;
+import com.intellij.platform.backend.observation.Observation;
+import com.intellij.psi.*;
+import com.intellij.psi.util.PsiTreeUtil;
+import java.nio.file.*;
+import java.util.*;
+
+/** Runs inside IntelliJ with no window: imports the repo as a Gradle project, then asks IntelliJ what it sees. */
+public class Check implements ApplicationStarter {
+    @Override public int getRequiredModality() { return NOT_IN_EDT; }
+    @Override public boolean isHeadless() { return true; }
+
+    @Override public void main(List<String> args) {
+        int code = 1;
+        try {
+            run(Path.of(System.getProperty("check.root")), Path.of(System.getProperty("check.out")));
+            code = 0;
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+        System.exit(code);
+    }
+
+    static void run(Path root, Path out) throws Exception {
+        String[] failed = {null};
+        Project project = ProjectUtil.openOrImport(root, OpenProjectTask.build());
+        if (project == null) throw new IllegalStateException("Project did not open");
+        project.getMessageBus().connect().subscribe(ProjectDataImportListener.TOPIC, new ProjectDataImportListener() {
+            @Override public void onImportFailed(String path, Throwable t) { failed[0] = String.valueOf(t); }
+        });
+        kotlinx.coroutines.BuildersKt.runBlocking(kotlin.coroutines.EmptyCoroutineContext.INSTANCE,
+            (scope, next) -> Observation.INSTANCE.awaitConfiguration(project, m -> { System.out.println(m); return kotlin.Unit.INSTANCE; }, next));
+        if (failed[0] != null) throw new IllegalStateException("Import failed: " + failed[0]);
+        int modules = com.intellij.openapi.module.ModuleManager.getInstance(project).getModules().length;
+        if (modules < 10) throw new IllegalStateException("Import looks incomplete: " + modules + " modules");
+        ApplicationManager.getApplication().invokeAndWait(() -> VirtualFileManager.getInstance().syncRefresh());
+        DumbService.getInstance(project).waitForSmartMode();
+
+        var lines = new ArrayList<String>();
+        try (var dirs = Files.list(root.resolve("setups"))) {
+            for (Path dir : dirs.sorted().toList()) {
+                Path main = dir.resolve("src/main/java/mod/Main.java");
+                if (Files.exists(main)) lines.add(dir.getFileName() + "\t" + ReadAction.computeBlocking(() -> look(project, main)));
+            }
+        }
+        Files.write(out, lines);
+    }
+
+    static String look(Project project, Path main) throws Exception {
+        VirtualFile file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(main);
+        PsiFile psi = PsiManager.getInstance(project).findFile(file);
+        // The same lookup as Ctrl+clicking hello.
+        for (var call : PsiTreeUtil.findChildrenOfType(psi, PsiMethodCallExpression.class)) {
+            if (!"hello".equals(call.getMethodExpression().getReferenceName())) continue;
+            PsiMethod method = call.resolveMethod();
+            if (method == null) return "red";
+            PsiFile shown = method.getNavigationElement().getContainingFile();
+            String text = shown.getText();
+            if (text.contains("SOURCES_ATTACHED")) return text.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
+            // IntelliJ's own test for showing the one-click "Attach Sources" banner.
+            var sameJar = Class.forName("com.intellij.codeInsight.daemon.impl.AttachSourcesNotificationProvider")
+                .getDeclaredMethod("sourceFileIsInSameJar", VirtualFile.class);
+            sameJar.setAccessible(true);
+            return (boolean) sameJar.invoke(null, method.getContainingFile().getVirtualFile()) ? "one click" : "no sources";
+        }
+        return "call not found";
+    }
+}

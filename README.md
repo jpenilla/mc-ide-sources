@@ -19,10 +19,27 @@ Nothing here uses Minecraft or the real plugins. Each setup makes a tiny fake Mi
 
 ## Testing
 
-1. Close the IDE and run `tools/reset.sh`.
-2. Import this folder as a Gradle project. For Eclipse, start it with `tools/eclipse.sh`.
-3. **Was the jar built?** Open `Main.java` in a setup. If `Minecraft` is red, it wasn't.
-4. Run `./gradlew buildFakes`, then sync again.
-5. **Are sources attached?** Go to `hello()`. If you see `SOURCES_ATTACHED`, they are. Otherwise the code is decompiled, or there's nothing to show.
+```sh
+tools/check.sh
+```
 
-`tools/eclipse-view.sh` prints the jar list Gradle gives Eclipse, without opening it. Add `--sync` to run the sync tasks first.
+This imports the repo into Eclipse and IntelliJ with no windows, twice each: once fresh, and once with the jars already built. It then asks the IDE what it finds for `hello()` in each setup. Use `tools/check-eclipse.sh` or `tools/check-intellij.sh` to run just one.
+
+| Result | Meaning |
+|---|---|
+| `sources` | Attached automatically |
+| `sources (transformed)` | Attached automatically, and changed by the transform like the classes |
+| `one click` | IntelliJ would show its "Attach Sources" banner |
+| `no sources` | The classes are found, but you'd see decompiled code |
+| `red` | The class isn't found |
+
+Eclipse is downloaded the first time (Linux x86_64). IntelliJ uses your installed copy with separate settings. Set `IDEA_HOME` if it isn't the Toolbox one. Everything they write goes in `~/.cache/mc-ide-sources`.
+
+### By hand
+
+1. Close the IDE and run `tools/reset.sh`.
+2. Open this folder in IntelliJ, or run `tools/eclipse.sh` and import it as an existing Gradle project.
+3. Go to `hello()` from each `Main.java`. If you see `SOURCES_ATTACHED`, the sources are attached.
+4. Run `./gradlew buildFakes`, sync, and look again.
+
+`tools/eclipse-view.sh` prints the raw jar list Gradle gives Eclipse. Add `--sync` to run the sync tasks first.

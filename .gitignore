@@ -7,5 +7,3 @@ bin/
 .classpath
 .settings/
 *.class
-# Eclipse, its workspace and its Gradle cache
-.local/
