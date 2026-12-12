@@ -2,7 +2,7 @@
 
 Small test setups for how Minecraft Gradle plugins get sources attached in IntelliJ and Eclipse.
 
-**[Read the findings (PDF)](docs/mc-ide-sources.pdf)**, or [the web version](https://jpenilla.github.io/mc-ide-sources/). The page itself is `docs/index.html`. After changing it, run `tools/export-pdf.sh`.
+**[Read the findings](https://jpenilla.github.io/mc-ide-sources/)**. The page is also in `docs/index.html`.
 
 Nothing here uses Minecraft or the real plugins. Each setup makes a tiny fake Minecraft jar and adds it the way a plugin would, so importing takes seconds.
 
