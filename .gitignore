@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+bin/
+.idea/
+.project
+.classpath
+.settings/
+*.class
+# Eclipse, its workspace and its Gradle cache
+.local/
