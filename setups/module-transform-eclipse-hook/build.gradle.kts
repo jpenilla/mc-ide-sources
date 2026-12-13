@@ -1,4 +1,4 @@
-// The same as module-transform-generated, plus a whenMerged hook that attaches the sources in Eclipse.
+// The same as module-transform-generated, plus an Eclipse classpath hook (whenMerged) that attaches the sources in Eclipse.
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 
