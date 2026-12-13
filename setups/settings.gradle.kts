@@ -4,6 +4,7 @@ include(
     "module-pom", "module-gmm", "module-gmm-no-sources",
     "module-transform", "module-transform-eclipse-hook",
     "module-transform-bundling", "module-transform-bundling-eclipse-hook", "module-transform-bundling-shared",
+    "module-transform-dependencies",
     "module-generated", "module-generated-eclipse-hook",
     "module-generated-bundling", "module-generated-bundling-eclipse-hook",
     "variants-self", "variants-self-transform",

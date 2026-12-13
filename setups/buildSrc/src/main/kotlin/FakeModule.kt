@@ -10,8 +10,9 @@ enum class ModuleFile { NONE, LISTS_SOURCES, OMITS_SOURCES }
 /**
  * Builds the fake Minecraft during configuration, into a Maven repo in the build folder, like Loom does today.
  * A -sources.jar is written whatever the metadata says, unless sourcesJar is false.
+ * With runtimeLibrary, it also depends on a second library that is only needed at runtime. Only works with ModuleFile.NONE.
  */
-fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true): String {
+fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true, runtimeLibrary: Boolean = false): String {
     val pkg = fakePackage(name)
     val repo = layout.buildDirectory.dir("fake/repo").get().asFile
     val dir = repo.resolve("lab/fake-$pkg/1").apply { mkdirs() }
@@ -29,14 +30,25 @@ fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true
         }
         // This comment makes Gradle look for the .module file.
         val marker = if (moduleFile == ModuleFile.NONE) "" else "<!-- do_not_remove: published-with-gradle-metadata -->"
-        dir.resolve("$base.pom").writeText(
-            """<project xmlns="http://maven.apache.org/POM/4.0.0">$marker<modelVersion>4.0.0</modelVersion>""" +
-                "<groupId>lab</groupId><artifactId>fake-$pkg</artifactId><version>1</version></project>"
-        )
+        var dependencies = ""
+        if (runtimeLibrary) {
+            val runtimeSrc = temporaryDir("src").resolve("RuntimeOnly.java").apply { writeText("package fake.$pkg;\n\npublic class RuntimeOnly {}\n") }
+            check(javac.run(null, null, null, "--release", "17", "-d", classes.path, runtimeSrc.path) == 0)
+            val runtimeDir = repo.resolve("lab/fake-$pkg-runtime/1").apply { mkdirs() }
+            zip(runtimeDir.resolve("fake-$pkg-runtime-1.jar"), "fake/$pkg/RuntimeOnly.class", classes.resolve("fake/$pkg/RuntimeOnly.class"))
+            runtimeDir.resolve("fake-$pkg-runtime-1.pom").writeText(pom("fake-$pkg-runtime"))
+            dependencies = "<dependencies><dependency><groupId>lab</groupId><artifactId>fake-$pkg-runtime</artifactId>" +
+                "<version>1</version><scope>runtime</scope></dependency></dependencies>"
+        }
+        dir.resolve("$base.pom").writeText(pom("fake-$pkg", marker + dependencies))
     }
     repositories.maven { name = "fake"; url = repo.toURI() }
     return "lab:fake-$pkg:1"
 }
+
+private fun pom(artifact: String, extra: String = "") =
+    """<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>""" +
+        "<groupId>lab</groupId><artifactId>$artifact</artifactId><version>1</version>$extra</project>"
 
 private fun Project.temporaryDir(name: String) = layout.buildDirectory.dir("fake/tmp/$name").get().asFile.apply { mkdirs() }
 
