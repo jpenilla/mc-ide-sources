@@ -1,9 +1,9 @@
 # Shared settings. The Gradle build is in setups/ and not the repo root because Eclipse
 # can't import a folder that holds its own workspace, which is in .cache/.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-setups="$root/setups"
+setups="$root/${BUILD:-setups}" # or prototypes
 cache="$root/.cache"
-results="$cache/results"
+results="$cache/results${BUILD:+-$BUILD}"
 mkdir -p "$cache/home" "$results"
 export GRADLE_USER_HOME="$cache/gradle"
 # Gradle needs a JDK, not just a JRE.

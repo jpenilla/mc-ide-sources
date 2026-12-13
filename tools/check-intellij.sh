@@ -12,11 +12,11 @@ jar cf "$b/plugins/check/lib/check.jar" -C "$b/classes" . -C "$root/tools/intell
 for d in config system plugins log; do echo "idea.$d.path=$b/$d"; done > "$b/idea.properties"
 export IDEA_PROPERTIES="$b/idea.properties" IDEA_VM_OPTIONS="$b/idea.vmoptions"
 run() {
-  { echo "-Xmx2g"; echo "-Djava.awt.headless=true"; echo "-Dcheck.root=$setups"; echo "-Dcheck.out=$results/intellij-$1.tsv"; } > "$IDEA_VM_OPTIONS"
+  { echo "-Xmx2g"; echo "-Djava.awt.headless=true"; echo "-Dcheck.root=$setups"; echo "-Dcheck.out=$results/intellij-$1.tsv"; printf '%s\n' $CHECK_OPTS; } > "$IDEA_VM_OPTIONS"
   timeout 400 "$idea/bin/idea.sh" checkSources > "$results/intellij-$1.log" 2>&1 || { echo "IntelliJ failed. See $results/intellij-$1.log and $b/log/idea.log"; exit 1; }
 }
 "$root/tools/reset.sh" > /dev/null
 rm -f "$results"/intellij-*.tsv
 echo "IntelliJ: fresh import..."; run fresh
-echo "IntelliJ: import with jars built..."; "$setups/gradlew" -q -p "$setups" buildFakes 2> /dev/null; run built
+echo "IntelliJ: import with jars built..."; "$setups/gradlew" -q -p "$setups" ${BUILD_TASK:-buildFakes} 2> /dev/null; run built
 "$root/tools/show.sh" intellij

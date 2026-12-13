@@ -16,7 +16,9 @@ public class Check implements IApplication {
         java.nio.file.Path out = java.nio.file.Path.of(System.getProperty("check.out"));
         var config = BuildConfiguration.forRootProjectDirectory(root).overrideWorkspaceConfiguration(true)
             .gradleUserHome(new File(System.getenv("GRADLE_USER_HOME"))).build();
+        long start = System.nanoTime();
         var result = GradleCore.getWorkspace().createBuild(config).synchronize(new NullProgressMonitor());
+        System.out.println("Import took " + (System.nanoTime() - start) / 1_000_000_000 + "s");
         if (!result.getStatus().isOK()) {
             System.err.println("Import failed: " + result.getStatus());
             if (result.getStatus().getException() != null) result.getStatus().getException().printStackTrace();
@@ -38,12 +40,13 @@ public class Check implements IApplication {
         if (!project.exists()) return "project not imported";
         IJavaProject java = JavaCore.create(project);
         ICompilationUnit main = java.findType("mod.Main").getCompilationUnit();
+        String call = System.getProperty("check.call", "hello");
         // The same lookup as pressing F3 on hello.
-        IJavaElement[] found = main.codeSelect(main.getSource().indexOf("hello(\""), "hello".length());
+        IJavaElement[] found = main.codeSelect(main.getSource().lastIndexOf(call + "("), call.length());
         if (found.length == 0) return "red";
         IClassFile file = (IClassFile) found[0].getAncestor(IJavaElement.CLASS_FILE);
         String source = file == null ? null : file.getSource();
-        if (source == null || !source.contains("SOURCES_ATTACHED")) return "no sources";
+        if (source == null || !source.contains(System.getProperty("check.marker", "SOURCES_ATTACHED"))) return "no sources";
         return source.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
     }
 

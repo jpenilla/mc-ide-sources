@@ -30,6 +30,7 @@ public class Check implements ApplicationStarter {
 
     static void run(Path root, Path out) throws Exception {
         String[] failed = {null};
+        long start = System.nanoTime();
         Project project = ProjectUtil.openOrImport(root, OpenProjectTask.build());
         if (project == null) throw new IllegalStateException("Project did not open");
         project.getMessageBus().connect().subscribe(ProjectDataImportListener.TOPIC, new ProjectDataImportListener() {
@@ -37,9 +38,10 @@ public class Check implements ApplicationStarter {
         });
         kotlinx.coroutines.BuildersKt.runBlocking(kotlin.coroutines.EmptyCoroutineContext.INSTANCE,
             (scope, next) -> Observation.INSTANCE.awaitConfiguration(project, m -> { System.out.println(m); return kotlin.Unit.INSTANCE; }, next));
+        System.out.println("Import took " + (System.nanoTime() - start) / 1_000_000_000 + "s");
         if (failed[0] != null) throw new IllegalStateException("Import failed: " + failed[0]);
         int modules = com.intellij.openapi.module.ModuleManager.getInstance(project).getModules().length;
-        if (modules < 10) throw new IllegalStateException("Import looks incomplete: " + modules + " modules");
+        if (modules < Integer.getInteger("check.modules", 10)) throw new IllegalStateException("Import looks incomplete: " + modules + " modules");
         ApplicationManager.getApplication().invokeAndWait(() -> VirtualFileManager.getInstance().syncRefresh());
         DumbService.getInstance(project).waitForSmartMode();
 
@@ -58,12 +60,12 @@ public class Check implements ApplicationStarter {
         PsiFile psi = PsiManager.getInstance(project).findFile(file);
         // The same lookup as Ctrl+clicking hello.
         for (var call : PsiTreeUtil.findChildrenOfType(psi, PsiMethodCallExpression.class)) {
-            if (!"hello".equals(call.getMethodExpression().getReferenceName())) continue;
+            if (!System.getProperty("check.call", "hello").equals(call.getMethodExpression().getReferenceName())) continue;
             PsiMethod method = call.resolveMethod();
             if (method == null) return "red";
             PsiFile shown = method.getNavigationElement().getContainingFile();
             String text = shown.getText();
-            if (text.contains("SOURCES_ATTACHED")) return text.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
+            if (!(shown instanceof PsiCompiledElement) && text.contains(System.getProperty("check.marker", "SOURCES_ATTACHED"))) return text.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
             // IntelliJ's own test for showing the one-click "Attach Sources" banner.
             var sameJar = Class.forName("com.intellij.codeInsight.daemon.impl.AttachSourcesNotificationProvider")
                 .getDeclaredMethod("sourceFileIsInSameJar", VirtualFile.class);

@@ -16,6 +16,12 @@ It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the
 
 To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and import `setups` as a Gradle project. `tools/reset.sh` makes everything fresh again.
 
+## Prototypes
+
+`prototypes` has two builds that use real Minecraft, downloaded from Mojang when you build. `files` depends on the jars directly, and `variants` offers them as outputs of the mod's own project. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
+
+`tools/check-prototypes.sh` checks both in both IDEs, and needs `JAVA_HOME` set to a JDK 25 too.
+
 ## License
 
 [CC0](LICENSE): do whatever you want with it.
