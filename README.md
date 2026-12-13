@@ -14,13 +14,46 @@ This imports every project in `setups` into both IDEs, with no windows, and prin
 
 It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
 
+`tools/check-language-server.sh` runs the same checks in Eclipse's Java language server, which Zed and Neovim use, and again with the build server that VS Code's Gradle extension adds. It downloads both the first time, and needs Python. For the prototypes, run `BUILD=prototypes tools/check-language-server.sh`.
+
 To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and import `setups` as a Gradle project. `tools/reset.sh` makes everything fresh again.
 
 ## Prototypes
 
-`prototypes` has three builds that use real Minecraft, downloaded from Mojang when you build. `module` downloads Mojang's jar as a normal library and lets artifact transforms do the rest, `variants` offers the jars as outputs of the mod's own project, and `file` depends on them directly. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
+`prototypes` has five builds that use real Minecraft, downloaded from Mojang when you build:
+
+- `variants`: a task makes the jars, and the project offers them to itself as library and sources variants.
+- `file`: a task makes the jars, and the mod depends on the files.
+- `filled`: the plugin writes a module with empty jars, and a task fills them in.
+- `ready`: both jars are prepared while Gradle looks up the module.
+- `module`: Mojang's jar is the module, and artifact transforms do the rest.
+
+`prototypes/mods` has small mods with their own access changes, which the prototypes depend on. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
+
+When the `CI` environment variable is `true`, Minecraft isn't decompiled, and you get its classes without sources. Set `decompileMinecraft` to `true` or `false` in `prototypes/gradle.properties` to choose yourself.
 
 `tools/check-prototypes.sh` checks them in both IDEs, and needs `JAVA_HOME` set to a JDK 25 too.
+
+`tools/check-details.sh` checks what doesn't need an IDE: which changes move lines, two projects that change Minecraft differently, breakpoints, what happens when one task rewrites another's jar, and speed. It needs Python too.
+
+`tools/check-resync.sh` changes an access transformer in an open project, syncs again, and checks that both IDEs show the change. IntelliJ gets a window on a hidden screen for this, so it needs `xvfb-run`.
+
+## Real plugins
+
+`plugins` has a small project for each real plugin, set up as its docs say. They're separate builds, and the script gives each its own Gradle home, so they can't affect each other.
+
+```sh
+tools/check-plugins.sh             # all of them
+tools/check-plugins.sh loom neogradle
+```
+
+This also needs a JDK 25. Every plugin downloads and prepares Minecraft from scratch for each IDE, so all of them take a while.
+
+`loom-pr` tests [Loom PR #1690](https://github.com/FabricMC/fabric-loom/pull/1690), which isn't published. The script downloads it as a Git submodule, at the commit that was tested, and builds it. Nothing else needs the submodule. To open `plugins/loom-pr` by hand, run `tools/check-plugins.sh loom-pr` first.
+
+## Changing the page
+
+`tools/format.sh` formats `docs/index.html`. To have Git check that before each commit, run `git config core.hooksPath .githooks` once. Both need [nub](https://github.com/nubjs/nub).
 
 ## License
 
