@@ -229,8 +229,10 @@
           and put them in a local Maven repo so they look like a normal library. Others build them
           with tasks, which suits Gradle better because the work only runs when it’s needed. But
           jars built by tasks don’t look like a normal library, and IDEs handle them less well. A
-          third way, which none of the plugins here use yet, is to have Gradle make the jars as it
-          resolves the library, with artifact transforms.
+          third way is to have Gradle make the jars as it resolves the library, with artifact
+          transforms. None of the plugins here do that for Minecraft, and it doesn’t suit how they
+          work now: a transform starts from one jar, while they build the classes and sources in
+          connected steps, from several inputs.
         </p>
         <p>
           This page looks at each approach, what IntelliJ and Eclipse do with it, and which open
