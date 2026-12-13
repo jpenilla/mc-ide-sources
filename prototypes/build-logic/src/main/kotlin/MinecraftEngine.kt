@@ -4,10 +4,12 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.CompileClasspath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -24,12 +26,14 @@ private const val ASM = "org.ow2.asm:asm:9.11.1"
 private const val ACCESS_TRANSFORMERS = "net.neoforged.accesstransformers:at-cli:13.0.3"
 private const val JST = "net.neoforged.jst:jst-cli-bundle:2.0.12"
 
-/** What SetupMinecraft needs. */
+/** What the engine needs. */
 interface MinecraftInputs {
     @get:Input val minecraftVersion: Property<String>
     /** "client <sha1> <url>" */
     @get:Input val client: Property<String>
+    @get:Input val decompile: Property<Boolean>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val accessTransformer: RegularFileProperty
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) val mods: ConfigurableFileCollection
     @get:CompileClasspath val libraries: ConfigurableFileCollection
     @get:Classpath val decompiler: ConfigurableFileCollection
     @get:Classpath val accessTransformers: ConfigurableFileCollection
@@ -38,6 +42,14 @@ interface MinecraftInputs {
 }
 
 fun Project.accessTransformer() = layout.projectDirectory.file("src/main/resources/META-INF/accesstransformer.cfg")
+
+/**
+ * Decompiling is the slow part, and CI doesn't need sources. Set decompileMinecraft to choose: without it, you get Minecraft's classes
+ * with their original line numbers, and no sources.
+ */
+fun Project.decompileMinecraft(): Provider<Boolean> = providers.gradleProperty("decompileMinecraft").map { it.toBoolean() }
+    .orElse(providers.environmentVariable("CI").map { it != "true" })
+    .orElse(true)
 
 fun Project.minecraftCache(): File = gradle.gradleUserHomeDir.resolve("caches/minecraft-prototypes")
 
@@ -59,10 +71,12 @@ class MinecraftTools(private val project: Project) {
     }
 }
 
-fun Project.configureMinecraft(inputs: MinecraftInputs, tools: MinecraftTools, libraries: Any) {
+fun Project.configureMinecraft(inputs: MinecraftInputs, tools: MinecraftTools, libraries: Any, changes: ModChanges) {
     inputs.minecraftVersion.set(providers.gradleProperty("minecraftVersion"))
     inputs.client.set(mojangData().map { it.first() })
-    inputs.accessTransformer.set(accessTransformer())
+    inputs.decompile.set(decompileMinecraft())
+    inputs.accessTransformer.set(changes.file)
+    inputs.mods.from(changes.fromMods)
     inputs.libraries.from(libraries)
     inputs.decompiler.from(tools.decompiler, tools.decompileMain)
     inputs.accessTransformers.from(tools.accessTransformers)
@@ -74,37 +88,58 @@ private fun hash(vararg parts: Any) = MessageDigest.getInstance("SHA-256")
     .digest(parts.joinToString("\n").toByteArray()).joinToString("") { "%02x".format(it) }.take(8)
 
 /**
- * For `variants` and `file`: prepares Minecraft and keeps the results in the Gradle user home, so projects and builds that want the
+ * For every prototype except `module`: prepares Minecraft and keeps the results in the Gradle user home, so projects and builds that want the
  * same thing share the work. `module` doesn't need this, because Gradle does it for transforms.
  * paperweight and ModDevGradle also do this themselves, not with Gradle's build cache. Nothing here deletes old results.
  */
 class MinecraftEngine(exec: ExecOperations, private val inputs: MinecraftInputs) {
     private val steps = MinecraftSteps(exec)
 
-    class Result(folder: File) {
-        val classes = folder.resolve("classes.jar")
-        val sources = folder.resolve("sources.jar")
-        /** Classes and sources together, for IntelliJ. */
-        val merged = folder.resolve("merged.jar")
+    /** Names one set of changes to one version. */
+    fun id() = inputs.minecraftVersion.get() + "-" +
+        hash(ENGINE_VERSION, VINEFLOWER, ASM, ACCESS_TRANSFORMERS, JST, allChanges(inputs.accessTransformer.get().asFile, inputs.mods)) + noSources
+
+    /** Minecraft's classes with the access changes. */
+    fun classes(): File = locked {
+        made("${id()}/classes.jar") { steps.changeClasses(inputs.accessTransformers, changes(), original().resolve("classes.jar"), it) }
     }
 
-    fun prepare(): Result = locked {
+    /** Its sources with the same changes. Separate, so a build that only compiles doesn't wait for them. */
+    fun sources(): File = locked {
+        made("${id()}/sources.jar") { steps.changeSources(inputs.jst, changes(), inputs.libraries, original().resolve("sources.jar"), it) }
+    }
+
+    /** Classes and sources in one jar, for IntelliJ. */
+    fun merged(): File {
+        val classes = classes()
+        val sources = sources()
+        return locked { made("${id()}/merged.jar") { mergeJars(it, classes, sources) } }
+    }
+
+    private fun changes() = changesFile(inputs.accessTransformer.get().asFile, inputs.mods)
+
+    /** An unchanged Minecraft. Every set of changes starts from this, so it's only decompiled once. */
+    private fun original(): File {
         val minecraft = inputs.minecraftVersion.get()
-        val transformer = inputs.accessTransformer.get().asFile
-        // An unchanged Minecraft. Every set of changes starts from this, so it's only decompiled once.
-        val original = Result(folder("decompiled/$minecraft-${hash(ENGINE_VERSION, VINEFLOWER, ASM)}") { folder ->
+        return folder("decompiled/$minecraft-${hash(ENGINE_VERSION, VINEFLOWER, ASM)}$noSources") { folder ->
             val (_, sha1, url) = inputs.client.get().split(' ')
             val client = folder.resolve("client.jar")
             download(url, sha1, client)
-            steps.decompile(inputs.decompiler, client, inputs.libraries, folder)
-        })
-        val id = hash(ENGINE_VERSION, VINEFLOWER, ASM, ACCESS_TRANSFORMERS, JST, transformer.readText())
-        Result(folder("changed/$minecraft-$id") { folder ->
-            val new = Result(folder)
-            steps.changeClasses(inputs.accessTransformers, transformer, original.classes, new.classes)
-            steps.changeSources(inputs.jst, transformer, inputs.libraries, original.sources, new.sources)
-            mergeJars(new.merged, new.classes, new.sources)
-        })
+            if (inputs.decompile.get()) steps.decompile(inputs.decompiler, client, inputs.libraries, folder) else steps.onlyClasses(client, folder)
+        }
+    }
+
+    private val noSources get() = if (inputs.decompile.get()) "" else "-nosources"
+
+    /** Makes a file once. It only gets its real name when it's complete. */
+    private fun made(name: String, make: (File) -> Unit): File {
+        val file = inputs.cache.get().asFile.resolve("changed/$name")
+        if (!file.exists()) {
+            val part = file.resolveSibling("part-${file.name}").apply { parentFile.mkdirs(); delete() }
+            make(part)
+            if (!part.renameTo(file)) throw GradleException("Could not write $file")
+        }
+        return file
     }
 
     /** Fills a folder once. It only gets its real name when it's complete. */

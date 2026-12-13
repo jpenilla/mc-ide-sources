@@ -1,0 +1,77 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "demo",
+    "module": "base",
+    "version": "1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "base-1.0.jar",
+          "url": "base-1.0.jar",
+          "size": 448,
+          "sha512": "00e5933cf8fb20b311e4968a804b196e09ed60ab134e07a7e80fd60df7b22f72998b2ae68412ba6c40589b1f60bc38a56649968f78f6639e712499130efea569",
+          "sha256": "3b3f1e36f239595c56f36ead19e84a5269f46dcdf0008735451b28d65162d5c6",
+          "sha1": "c97da565303430f5bcd3681056fb919c64695037",
+          "md5": "1205ee84183d2b30df5b501b3cee2d6c"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "base-1.0.jar",
+          "url": "base-1.0.jar",
+          "size": 448,
+          "sha512": "00e5933cf8fb20b311e4968a804b196e09ed60ab134e07a7e80fd60df7b22f72998b2ae68412ba6c40589b1f60bc38a56649968f78f6639e712499130efea569",
+          "sha256": "3b3f1e36f239595c56f36ead19e84a5269f46dcdf0008735451b28d65162d5c6",
+          "sha1": "c97da565303430f5bcd3681056fb919c64695037",
+          "md5": "1205ee84183d2b30df5b501b3cee2d6c"
+        }
+      ]
+    },
+    {
+      "name": "accessTransformerElements",
+      "attributes": {
+        "org.gradle.category": "accesstransformer"
+      },
+      "files": [
+        {
+          "name": "base-1.0-accesstransformer.cfg",
+          "url": "base-1.0-accesstransformer.cfg",
+          "size": 49,
+          "sha512": "a68bf7dd78c2e3dae0621f961662a02201cac12716711f308923d2e50b4ccea5e94f6cb4b67555eb1353f429b15165064179b927d82ef5961c75fd76e8b2d601",
+          "sha256": "a62412dc777d7712d8d17116a42de861684ca8574298dd3f3762ac1c970120af",
+          "sha1": "dcb029ba758501e32320e86e77815c709db5582f",
+          "md5": "734d9f13379788166907ba715b2aed73"
+        }
+      ]
+    }
+  ]
+}

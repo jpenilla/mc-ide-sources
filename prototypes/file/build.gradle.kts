@@ -6,25 +6,32 @@ import org.gradle.plugins.ide.eclipse.model.Library
 plugins { id("minecraft-task") }
 
 val inIntelliJ = providers.systemProperty("idea.active").orNull.toBoolean()
-val setup = tasks.named<SetupMinecraft>("setupMinecraft")
-val jar = setup.flatMap { it.classes }
-val sources = setup.flatMap { it.sources }
+val jar = tasks.named<MinecraftJar>("minecraftClasses").flatMap { it.jar }
+val sources = tasks.named<MinecraftJar>("minecraftSources").flatMap { it.jar }
+val merged = tasks.named<MinecraftJar>("minecraftMerged").flatMap { it.jar }
 
 // IntelliJ can't be told where a file's sources are, so it gets classes and sources in one jar.
-dependencies { implementation(if (inIntelliJ) files(setup.flatMap { it.merged }) else files(jar)) }
+dependencies { implementation(if (inIntelliJ) files(merged) else files(jar)) }
 
 if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
     val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:setupMinecraft")))
+    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMerged")))
 }
 
 // Eclipse can be told, with this hook.
 eclipse {
-    synchronizationTasks("setupMinecraft")
+    synchronizationTasks("minecraftClasses", "minecraftSources")
     classpath.file.whenMerged {
         this as Classpath
         entries.filterIsInstance<Library>()
             .filter { file(it.path) == jar.get().asFile }
             .forEach { it.sourcePath = fileReference(sources.get().asFile) }
     }
+}
+
+dependencies {
+    "mods"("demo:lib:1.0")
+    "mods"(project(":sibling"))
+    "mods"(project(":tweaked"))
+    "mods"(project(":converted"))
 }

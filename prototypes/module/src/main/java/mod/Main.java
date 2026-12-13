@@ -1,12 +1,12 @@
 package mod;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
+/** Everything here except the method is private in Minecraft, so this only compiles if every access change was applied. */
 public class Main {
-    public static void main(String[] args) {
-        // Go to smallestEncompassingPowerOfTwo to see Minecraft's decompiled source.
-        System.out.println(Mth.smallestEncompassingPowerOfTwo(100));
-        // SIN is private, and opened up by accesstransformer.cfg.
-        System.out.println(Mth.SIN.length);
-    }
+    int call = Mth.smallestEncompassingPowerOfTwo(100);
+    Object own = Mth.SIN;
+    long lib = BlockPos.PACKED_X_MASK, base = BlockPos.PACKED_Y_MASK, sibling = BlockPos.PACKED_Z_MASK;
+    int tweaked = BlockPos.Z_OFFSET;
 }

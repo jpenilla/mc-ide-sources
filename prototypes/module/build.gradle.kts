@@ -29,3 +29,10 @@ tasks.register("showMinecraft") {
     val classes: FileCollection = configurations.compileClasspath.get().filter { it.name.startsWith("minecraft") }
     doLast { classes.forEach { println(it) } }
 }
+
+dependencies {
+    "mods"("demo:lib:1.0")
+    "mods"(project(":sibling"))
+    "mods"(project(":tweaked"))
+    // Not ":converted": a task makes its access transformer, which is too late here.
+}

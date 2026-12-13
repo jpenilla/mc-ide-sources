@@ -1,15 +1,16 @@
-// For `variants` and `file`: one task, setupMinecraft, that builds Minecraft's jars.
-plugins { java; eclipse }
+// For `variants`, `file` and `filled`: a task for each of Minecraft's jars. Compiling only needs the classes, so only the sync makes the sources.
+plugins { java; eclipse; id("mod-changes") }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 val needed = minecraftLibraries()
 val tools = MinecraftTools(project)
+val changes = modChanges()
 configurations.implementation { extendsFrom(needed) }
 
-tasks.register<SetupMinecraft>("setupMinecraft") {
-    val folder = layout.buildDirectory.dir("minecraft")
-    configureMinecraft(minecraft, tools, needed)
-    classes = folder.map { it.file("minecraft.jar") }
-    sources = folder.map { it.file("minecraft-sources.jar") }
-    if (providers.systemProperty("idea.active").orNull.toBoolean()) merged = folder.map { it.file("minecraft-merged.jar") }
+fun MinecraftJar.setup(file: String) {
+    configureMinecraft(minecraft, tools, needed, changes)
+    jar = layout.buildDirectory.file("minecraft/$file")
 }
+tasks.register<MinecraftClassesJar>("minecraftClasses") { setup("minecraft.jar") }
+tasks.register<MinecraftSourcesJar>("minecraftSources") { setup("minecraft-sources.jar") }
+tasks.register<MinecraftMergedJar>("minecraftMerged") { setup("minecraft-merged.jar") }

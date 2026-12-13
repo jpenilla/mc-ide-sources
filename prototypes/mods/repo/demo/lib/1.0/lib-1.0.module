@@ -1,0 +1,95 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "demo",
+    "module": "lib",
+    "version": "1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "demo",
+          "module": "base",
+          "version": {
+            "requires": "1.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lib-1.0.jar",
+          "url": "lib-1.0.jar",
+          "size": 448,
+          "sha512": "021620880033b8d25075b1277a3a2ccf20fa2300c7f60d1df6f820957199749521aa4a381eb158039c1bee22df7678e87497dc556f03a450f81583176e9d365c",
+          "sha256": "d91731000cb30a711970592d55d68ab563c314c07c2272829182fdd8e7b10331",
+          "sha1": "fde00f549f2506617e3ca7ebb7506f53cc59f2ad",
+          "md5": "e35ada9627cd37b64817db66469375cf"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "demo",
+          "module": "base",
+          "version": {
+            "requires": "1.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lib-1.0.jar",
+          "url": "lib-1.0.jar",
+          "size": 448,
+          "sha512": "021620880033b8d25075b1277a3a2ccf20fa2300c7f60d1df6f820957199749521aa4a381eb158039c1bee22df7678e87497dc556f03a450f81583176e9d365c",
+          "sha256": "d91731000cb30a711970592d55d68ab563c314c07c2272829182fdd8e7b10331",
+          "sha1": "fde00f549f2506617e3ca7ebb7506f53cc59f2ad",
+          "md5": "e35ada9627cd37b64817db66469375cf"
+        }
+      ]
+    },
+    {
+      "name": "accessTransformerElements",
+      "attributes": {
+        "org.gradle.category": "accesstransformer"
+      },
+      "files": [
+        {
+          "name": "lib-1.0-accesstransformer.cfg",
+          "url": "lib-1.0-accesstransformer.cfg",
+          "size": 49,
+          "sha512": "3fffb65c72fa80fe40e527222752cff251a7d2256e5d35dbe5745f55e66ac490ded692cf0aeb9b248afbdd1fc1844d97e7622f29b829362ed54ccf71b3697e06",
+          "sha256": "cc6a19acbb12b8e1e7eab8c6da4600f3f8054b0a060043c690632576cddb06a8",
+          "sha1": "06809f5bd24d9ab97b047050b7504296c76dfb6d",
+          "md5": "fb8a876b0559f2eeff4ae89f174267b6"
+        }
+      ]
+    }
+  ]
+}
