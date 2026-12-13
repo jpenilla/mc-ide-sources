@@ -303,9 +303,16 @@
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>The same older lookup by name. It ignores what the
-              .module file lists. Gradle
-              <a href="https://github.com/gradle/gradle/issues/25861">calls that intended</a> for
-              this legacy API, which it
+              .module file lists, so a library’s extra jars, such as test fixtures, get the main
+              sources or none (<a href="https://github.com/eclipse-buildship/buildship/issues/1042"
+                >buildship#1042</a
+              >,
+              <a href="https://github.com/eclipse-buildship/buildship/issues/1213">buildship#1213</a
+              >). Gradle says
+              <a href="https://github.com/gradle/gradle/issues/25861"
+                >ignoring that file is intended</a
+              >
+              in this legacy API, which it
               <a href="https://github.com/gradle/gradle/issues/26365">plans to remove</a>.
             </td>
           </tr>
@@ -320,24 +327,17 @@
               change existing sources or generate them, and needs no sync hook.
             </td>
             <td>
-              <b class="s h"><i></i>Untransformed sources</b
-              ><a
-                href="https://github.com/JetBrains/intellij-community/commit/90ffef33f8e21d665620d4ab372a6ecef3d079cd"
-                >Two</a
-              >
+              <b class="s h"><i></i>Untransformed sources</b>IntelliJ doesn’t ask for the custom
+              attribute, so the transform never runs on the sources. It gets the ones from before
+              it, or none if the transform was meant to generate them. Reported in
               <a
-                href="https://github.com/JetBrains/intellij-community/commit/f05d133851131b87e419da2a327c59751e7a8bd5"
-                >fixes</a
-              >
-              landed in 2026, but IntelliJ still doesn’t ask for a custom attribute that triggers
-              the transform, so it gets the sources from before it, or none if the transform was
-              meant to generate them. Copying the configuration’s attributes into the request
-              <a href="https://github.com/gradle/gradle/issues/35065#issuecomment-7662676428"
-                >fixes that</a
-              >
-              when asking Gradle directly.
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> was
-              reopened without a reason.
+                href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
+                >a comment on IDEA-254862</a
+              >, with a fix that works when asking Gradle directly. If a transform fails, the sync
+              still succeeds and shows no error (<a
+                href="https://youtrack.jetbrains.com/issue/IDEA-312545"
+                >IDEA-312545</a
+              >).
             </td>
             <td>
               <b class="s h"><i></i>Untransformed sources</b>The older lookup attaches the sources
@@ -366,8 +366,16 @@
               one transform has to cover both, or the sources get changed twice after the fix.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>The transform runs during the sync. Needs the two
-              fixes above, which are in 2026.3.
+              <b class="s y"><i></i>Automatic</b>The transform runs during the sync. Needs
+              <a
+                href="https://github.com/JetBrains/intellij-community/commit/90ffef33f8e21d665620d4ab372a6ecef3d079cd"
+                >two</a
+              >
+              <a
+                href="https://github.com/JetBrains/intellij-community/commit/f05d133851131b87e419da2a327c59751e7a8bd5"
+                >fixes</a
+              >
+              that are in 2026.3.
             </td>
             <td>
               <b class="s h"><i></i>Needs a classpath hook</b>The older lookup doesn’t run the
@@ -636,7 +644,9 @@
               <time>Jun 2024</time
               ><span
                 ><a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a> asks for
-                side-by-side jar support. Still open.</span
+                one click to attach a sources jar next to a library, and
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> for it to
+                be automatic. Both still open.</span
               >
             </li>
             <li>
@@ -683,7 +693,19 @@
               ><span
                 ><a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> is
                 marked Fixed, then reopened a week later with no reason given. Both fixes are still
-                in the code.</span
+                in the code, but transforms triggered by a custom attribute still don’t run on
+                sources, as reported in
+                <a
+                  href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
+                  >a comment on IDEA-254862</a
+                >.</span
+              >
+            </li>
+            <li>
+              <time>Dec 2026</time
+              ><span
+                ><a href="https://youtrack.jetbrains.com/issue/IDEA-397174">IDEA-397174</a> reports
+                that projects can get each other’s transformed jar. Not looked at yet.</span
               >
             </li>
           </ul>
@@ -698,7 +720,9 @@
                 that the older lookup doesn’t run transforms, so sources no longer match remapped
                 classes. Found by a Forge developer testing transforms in a fork of Loom. IntelliJ
                 used the same lookup then. In 2022 a Gradle developer said IDEs should move to
-                ArtifactView instead, which IntelliJ has since done. Still open.</span
+                ArtifactView instead, which IntelliJ has since done. Still open, but it’s the same
+                problem as <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>,
+                where the recent work is.</span
               >
             </li>
             <li>
@@ -706,7 +730,8 @@
               ><span
                 ><a href="https://github.com/gradle/gradle/issues/19207">gradle#19207</a> reports
                 the same for a transform that relocates a library’s packages. A Gradle developer
-                says the IDEs would need to change too. Still open.</span
+                says the IDEs would need to change too. Still open, and also the same problem as
+                <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.</span
               >
             </li>
             <li>
@@ -770,7 +795,8 @@
         module-generated setups, the transform only stands in for a decompiler and finishes
         instantly. A real one would make the first sync slower. For the real paperweight-userdev and
         Loom PR #1690, I only checked the jar list Gradle gives Eclipse: on a fresh import, both
-        list a Minecraft jar that hasn’t been built.
+        list a Minecraft jar that hasn’t been built. Failing transforms and the extra jars of a
+        library were tested separately, and aren’t in these setups.
       </p>
       <table class="sync">
         <colgroup>
