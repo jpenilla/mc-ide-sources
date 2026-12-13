@@ -9,9 +9,9 @@ enum class ModuleFile { NONE, LISTS_SOURCES, OMITS_SOURCES }
 
 /**
  * Builds the fake Minecraft during configuration, into a Maven repo in the build folder, like Loom does today.
- * A -sources.jar is always written, whatever the metadata says.
+ * A -sources.jar is written whatever the metadata says, unless sourcesJar is false.
  */
-fun Project.installFakeModule(moduleFile: ModuleFile): String {
+fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true): String {
     val pkg = fakePackage(name)
     val repo = layout.buildDirectory.dir("fake/repo").get().asFile
     val dir = repo.resolve("lab/fake-$pkg/1").apply { mkdirs() }
@@ -23,7 +23,7 @@ fun Project.installFakeModule(moduleFile: ModuleFile): String {
         val javac = checkNotNull(ToolProvider.getSystemJavaCompiler()) { "Run Gradle with a JDK, not a JRE" }
         check(javac.run(null, null, null, "--release", "17", "-g", "-d", classes.path, src.path) == 0)
         zip(dir.resolve("$base.jar"), "fake/$pkg/Minecraft.class", classes.resolve("fake/$pkg/Minecraft.class"))
-        zip(dir.resolve("$base-sources.jar"), "fake/$pkg/Minecraft.java", src)
+        if (sourcesJar) zip(dir.resolve("$base-sources.jar"), "fake/$pkg/Minecraft.java", src)
         if (moduleFile != ModuleFile.NONE) {
             dir.resolve("$base.module").writeText(gradleModule(pkg, base, moduleFile == ModuleFile.LISTS_SOURCES))
         }
