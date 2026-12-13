@@ -1,4 +1,5 @@
 import org.gradle.api.Project
+import org.gradle.api.artifacts.repositories.IvyArtifactRepository
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -13,6 +14,56 @@ enum class ModuleFile { NONE, LISTS_SOURCES, OMITS_SOURCES }
  * With runtimeLibrary, it also depends on a second library that is only needed at runtime. Only works with ModuleFile.NONE.
  */
 fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true, runtimeLibrary: Boolean = false): String {
+    writeFakeModule(moduleFile, sourcesJar, runtimeLibrary)
+    return addFakeRepository()
+}
+
+/**
+ * Builds the fake Minecraft only when Gradle looks it up, then lets Gradle carry on and find it.
+ * VanillaGradle does this for the classes. This also makes the sources.
+ */
+fun Project.installFakeModuleOnLookup(): String {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "lab") writeFakeModule(ModuleFile.NONE)
+        }
+    }
+    return addFakeRepository()
+}
+
+/** The same as [installFakeModuleOnLookup], but Gradle reads an Ivy file like VanillaGradle's, which doesn't mention the sources. */
+fun Project.installFakeIvyModuleOnLookup(): String {
+    val pkg = fakePackage(name)
+    val repo = layout.buildDirectory.dir("fake/repo")
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "lab") {
+                writeFakeModule(ModuleFile.NONE)
+                repo.get().asFile.resolve("lab/fake-$pkg/1/ivy-1.xml").writeText(
+                    """<ivy-module version="2.0"><info organisation="lab" module="fake-$pkg" revision="1" status="release"/></ivy-module>"""
+                )
+            }
+        }
+    }
+    repositories.ivy {
+        name = "fake"
+        url = uri(repo)
+        patternLayout {
+            artifact(IvyArtifactRepository.MAVEN_ARTIFACT_PATTERN)
+            ivy("[organisation]/[module]/[revision]/ivy-[revision].xml")
+            setM2compatible(true)
+        }
+        metadataSources { ivyDescriptor() }
+    }
+    return "lab:fake-$pkg:1"
+}
+
+private fun Project.addFakeRepository(): String {
+    repositories.maven { name = "fake"; url = uri(layout.buildDirectory.dir("fake/repo")) }
+    return "lab:fake-${fakePackage(name)}:1"
+}
+
+private fun Project.writeFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true, runtimeLibrary: Boolean = false) {
     val pkg = fakePackage(name)
     val repo = layout.buildDirectory.dir("fake/repo").get().asFile
     val dir = repo.resolve("lab/fake-$pkg/1").apply { mkdirs() }
@@ -42,8 +93,6 @@ fun Project.installFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean = true
         }
         dir.resolve("$base.pom").writeText(pom("fake-$pkg", marker + dependencies))
     }
-    repositories.maven { name = "fake"; url = repo.toURI() }
-    return "lab:fake-$pkg:1"
 }
 
 private fun pom(artifact: String, extra: String = "") =

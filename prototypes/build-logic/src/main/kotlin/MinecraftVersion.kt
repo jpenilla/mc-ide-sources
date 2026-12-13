@@ -1,8 +1,13 @@
 import groovy.json.JsonSlurper
+import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
+import org.gradle.kotlin.dsl.maven
+import org.gradle.kotlin.dsl.of
 import java.io.File
 import java.net.URI
 import java.security.MessageDigest
@@ -54,5 +59,22 @@ abstract class MinecraftVersion : ValueSource<List<String>, MinecraftVersion.Par
         // Libraries with rules are for one operating system, and only needed to run the game.
         val libraries = (json["libraries"] as List<Map<String, Any>>).filter { "rules" !in it }.map { it["name"] as String }
         return listOf("client ${client["sha1"]} ${client["url"]}") + libraries
+    }
+}
+
+fun Project.mojangData(): Provider<List<String>> = providers.of(MinecraftVersion::class) {
+    parameters.version.set(providers.gradleProperty("minecraftVersion"))
+    parameters.cache.set(minecraftCache())
+}
+
+/** The libraries Minecraft needs, and where to find them. */
+fun Project.minecraftLibraries(): Configuration {
+    repositories.maven("https://libraries.minecraft.net") { metadataSources { mavenPom(); artifact() } }
+    repositories.mavenCentral()
+    val libraries = mojangData().map { data -> data.drop(1).map { dependencies.create(it) } }
+    return configurations.create("minecraftLibraries") {
+        isCanBeConsumed = false
+        isTransitive = false
+        dependencies.addAllLater(libraries)
     }
 }

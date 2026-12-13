@@ -1,9 +1,5 @@
-pluginManagement {
-    includeBuild("build-logic")
-    // build-logic's own dependencies are looked up here too.
-    repositories { gradlePluginPortal(); maven("https://maven.fabricmc.net") }
-}
+pluginManagement { includeBuild("build-logic") }
 
 rootProject.name = "mc-ide-sources-prototypes"
 
-include("files", "variants")
+include("files", "variants", "lookup")

@@ -3,23 +3,24 @@ import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 
-plugins { id("minecraft") }
+plugins { id("minecraft-task") }
 
 val inIntelliJ = providers.systemProperty("idea.active").orNull.toBoolean()
-val jar = tasks.named<FixLineNumbers>("minecraftJar").flatMap { it.output }
-val sources = tasks.named<Decompile>("minecraftSourcesJar").flatMap { it.sources }
+val setup = tasks.named<SetupMinecraft>("setupMinecraft")
+val jar = setup.flatMap { it.classes }
+val sources = setup.flatMap { it.sources }
 
 // IntelliJ can't be told where a file's sources are, so it gets classes and sources in one jar.
-dependencies { implementation(if (inIntelliJ) files(tasks.named("minecraftMergedJar")) else files(jar)) }
+dependencies { implementation(if (inIntelliJ) files(setup.flatMap { it.merged }) else files(jar)) }
 
 if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
     val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMergedJar")))
+    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:setupMinecraft")))
 }
 
 // Eclipse can be told, with this hook.
 eclipse {
-    synchronizationTasks("minecraftJar", "minecraftSourcesJar")
+    synchronizationTasks("setupMinecraft")
     classpath.file.whenMerged {
         this as Classpath
         entries.filterIsInstance<Library>()

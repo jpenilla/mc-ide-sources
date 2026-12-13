@@ -3,7 +3,7 @@ pluginManagement { includeBuild("build-logic") }
 rootProject.name = "mc-ide-sources"
 
 include(
-    "module-pom", "module-gmm", "module-gmm-no-sources",
+    "module-pom", "module-on-lookup", "module-ivy", "module-gmm", "module-gmm-no-sources",
     "module-transform", "module-transform-eclipse-hook",
     "module-transform-bundling", "module-transform-bundling-eclipse-hook", "module-transform-bundling-shared",
     "module-transform-dependencies",

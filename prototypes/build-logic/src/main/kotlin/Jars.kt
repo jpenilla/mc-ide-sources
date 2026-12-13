@@ -27,3 +27,12 @@ fun changeClasses(from: File, to: File, change: (name: String, bytes: ByteArray)
     }
     writeJar(to, entries)
 }
+
+/** Puts the contents of several jars in one. */
+fun mergeJars(to: File, vararg jars: File) {
+    val entries = HashMap<String, ByteArray>()
+    for (jar in jars) ZipFile(jar).use { zip ->
+        for (entry in zip.entries()) if (!entry.isDirectory) entries[entry.name] = zip.getInputStream(entry).use { it.readBytes() }
+    }
+    writeJar(to, entries)
+}

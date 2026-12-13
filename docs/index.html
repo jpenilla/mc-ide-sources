@@ -138,6 +138,34 @@
       .intro p {
         margin: 0 0 10px;
       }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        margin: 0 0 22px;
+        padding: 10px 8px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      nav a {
+        color: var(--dim);
+        text-decoration: none;
+      }
+      nav a:hover,
+      nav a[aria-current] {
+        color: var(--ink);
+      }
+      nav a[aria-current] {
+        text-decoration: underline 2px var(--hot);
+        text-underline-offset: 6px;
+      }
+      h2[id] {
+        scroll-margin-top: 58px;
+      }
       .note {
         color: var(--dim);
         margin: 10px 8px 26px;
@@ -152,7 +180,8 @@
       .notes p {
         margin: 0 0 8px;
       }
-      .notes b {
+      .notes b,
+      .note b {
         color: var(--ink);
       }
       .sync {
@@ -231,29 +260,37 @@
       <div class="intro">
         <p>
           With a normal library, the author publishes a jar and a sources jar, and your IDE
-          downloads both. Minecraft doesn’t work that way. Mojang doesn’t publish its source code,
-          and nobody else is allowed to share the game’s jars or decompiled code. So each Gradle
+          downloads both. Minecraft doesn’t work that way. Mojang lists each version’s jar and
+          libraries in its own JSON files, not as a library in a Maven repo, and doesn’t publish the
+          source code. Nobody else is allowed to share the jar or decompiled code. So each Gradle
           plugin for Minecraft has to download the game, modify it if needed, and decompile it on
           your machine. Then it has to get your IDE to show those sources with the right jar.
         </p>
         <p>
-          Plugins do that in different ways. Some build the jars while Gradle is still configuring,
-          and put them in a local Maven repo so they look like a normal library. Others build them
-          with tasks, which suits Gradle better because the work only runs when it’s needed. But
-          jars built by tasks don’t look like a normal library, and IDEs handle them less well. A
-          third way is to have Gradle make the jars as it resolves the library, with artifact
-          transforms. None of the plugins here do that for Minecraft, and it doesn’t suit how they
-          work now: a transform starts from one jar, while they build the classes and sources in
-          connected steps, from several inputs.
+          Plugins do that in different ways. Loom prepares the jars while Gradle is configuring, and
+          VanillaGradle does it when Gradle looks up the dependency. Both use a local repo, so IDEs
+          see a normal library, but the work runs before any task does. paperweight-userdev and
+          ModDevGradle use a task, which suits Gradle better, but IDEs handle those jars less well.
+          Artifact transforms can help with single steps, but don’t suit the whole job.
         </p>
         <p>
           The goal is that you open a project and the sources are there, with no command to run
-          first, no second sync and no clicks. Many of these approaches already work if you’re
-          willing to run a task and sync again. This page looks at how close each one gets without
-          that, what IntelliJ and Eclipse do with it, and which open issues would change that.
-          Plugins are named as examples of an approach, not as a review of them.
+          first, no second sync and no clicks. This page compares how close each approach gets in
+          IntelliJ, Eclipse and other editors, and which open issues would change that. Three
+          prototypes try the main ones with real Minecraft. Plugins are named as examples of an
+          approach, not as a review of them.
         </p>
       </div>
+      <nav aria-label="Contents">
+        <a href="#approaches">Approaches</a><a href="#transforms">Transforms</a
+        ><a href="#editors">Other editors</a><a href="#sync">Plugins on sync</a
+        ><a href="#prototypes">Prototypes</a><a href="#not-prototyped">Not prototyped</a
+        ><a href="#history">History</a><a href="#testing">Testing</a>
+      </nav>
+      <h2 id="approaches" class="h">Approaches</h2>
+      <p class="note t">
+        The IntelliJ and Eclipse columns only say whether the sources get attached.
+      </p>
       <table>
         <colgroup>
           <col />
@@ -272,13 +309,14 @@
         <tbody>
           <tr class="g">
             <td colspan="4">
-              <b>Module</b> A normal <code>group:name:version</code> dependency. Both IDEs look up
-              sources for these.
+              <b>Module</b> A normal <code>group:name:version</code> dependency in a local repo.
+              Both IDEs find the sources with any metadata format: a POM, an Ivy file or Gradle’s
+              <code>.module</code> file. The rows differ in when the jars are prepared.
             </td>
           </tr>
           <tr>
             <th scope="row">
-              POM only<small
+              During configuration<small
                 ><a
                   href="https://github.com/FabricMC/fabric-loom/blob/0a0fa89613d94815fc989d91ee5e715b84ec03d1/src/main/java/net/fabricmc/loom/configuration/providers/minecraft/mapped/AbstractMappedMinecraftProvider.java#L187-L189"
                   >Loom today</a
@@ -286,8 +324,8 @@
               >
             </th>
             <td>
-              Built during Gradle configuration into a local Maven repo. In Loom, the sources are
-              made separately, by running genSources.
+              Prepared while Gradle configures, even if nothing needs Minecraft. Loom writes a POM,
+              and only prepares the classes this way. You run genSources for the sources.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Gradle
@@ -307,107 +345,33 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">With a .module file<small>Libraries using withSourcesJar()</small></th>
-            <td>The file lists a sources variant.</td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>Uses the listed variant. If the file doesn’t list
-              one, IntelliJ finds no sources, even if a <code>-sources.jar</code> was published.
-              That’s correct: it should trust the metadata, and the library should fix what it
-              publishes. Some reports in
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-252320">IDEA-252320</a> are this
-              case.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>The same older lookup by name. It ignores what the
-              .module file lists, so a library’s extra jars, such as test fixtures, get the main
-              sources or none (<a href="https://github.com/eclipse-buildship/buildship/issues/1042"
-                >buildship#1042</a
-              >,
-              <a href="https://github.com/eclipse-buildship/buildship/issues/1213">buildship#1213</a
-              >). Gradle says
-              <a href="https://github.com/gradle/gradle/issues/25861"
-                >ignoring that file is intended</a
-              >
-              in this legacy API, which it
-              <a href="https://github.com/gradle/gradle/issues/26365">plans to remove</a>.
-            </td>
-          </tr>
-          <tr>
             <th scope="row">
-              With artifact transforms, the ideal way<small
-                >Not used by Loom, paperweight-userdev or ModDevGradle</small
+              When looked up<small
+                ><a
+                  href="https://github.com/SpongePowered/VanillaGradle/blob/a0e494227b9dbaa83f1c0accf8bf319da1876539/src/main/java/org/spongepowered/gradle/vanilla/internal/repository/MinecraftRepositoryPlugin.java"
+                  >VanillaGradle</a
+                >, for the classes</small
               >
             </th>
             <td>
-              Gradle modifies the jars as it resolves them. A custom attribute triggers it. It can
-              change existing sources or generate them, and needs no sync hook.
+              Prepared when Gradle looks up the dependency. Compiling or syncing still waits for it
+              before any task runs. VanillaGradle writes an Ivy file, and only prepares the classes
+              this way. You run its decompile task for the sources.
             </td>
             <td>
-              <b class="s h"><i></i>Untransformed sources</b>IntelliJ doesn’t ask for the custom
-              attribute, so the transform never runs on the sources. It gets the ones from before
-              it, or none if the transform was meant to generate them. Reported in
-              <a
-                href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
-                >a comment on IDEA-254862</a
-              >, with a fix that works when asking Gradle directly. If a transform fails, the sync
-              still succeeds and shows no error (<a
-                href="https://youtrack.jetbrains.com/issue/IDEA-312545"
-                >IDEA-312545</a
-              >).
+              <b class="s y"><i></i>Automatic</b>If the hook also decompiles, as prototype C does.
+              With VanillaGradle, only after you run decompile.
             </td>
             <td>
-              <b class="s h"><i></i>Untransformed sources</b>The older lookup attaches the sources
-              from before the transform, so they may not match the classes. If the transform was
-              meant to generate them, it finds none. Reported in
-              <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>. From its
-              code, the draft
-              <a href="https://github.com/gradle/gradle/pull/39332">gradle#39332</a> doesn’t ask for
-              the custom attribute either. An Eclipse classpath hook can attach the right ones.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">
-              With artifact transforms, the bundling trick<small
-                >Not used by Loom, paperweight-userdev or ModDevGradle</small
-              >
-            </th>
-            <td>
-              The plugin
-              <a
-                href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/SourcesTransform.kt"
-                >sets up the sources</a
-              >
-              so that bundling, an attribute IntelliJ already asks for, triggers the transform. Once
-              the IDEs are fixed, this won’t be needed. If a custom attribute also changes the jars,
-              one transform has to cover both, or the sources get changed twice after the fix.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>The transform runs during the sync. Needs
-              <a
-                href="https://github.com/JetBrains/intellij-community/commit/90ffef33f8e21d665620d4ab372a6ecef3d079cd"
-                >two</a
-              >
-              <a
-                href="https://github.com/JetBrains/intellij-community/commit/f05d133851131b87e419da2a327c59751e7a8bd5"
-                >fixes</a
-              >
-              that are in 2026.3.
-            </td>
-            <td>
-              <b class="s h"><i></i>Needs a classpath hook</b>The older lookup doesn’t run the
-              transform. An
-              <a
-                href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
-                >Eclipse classpath hook</a
-              >
-              can ask Gradle for the sources and attach them.
+              <b class="s y"><i></i>Automatic</b>Same.
             </td>
           </tr>
           <tr class="g">
             <td colspan="4">
               <b>Project dependency with variants</b> Tasks build both jars, and a Gradle project
               offers them as outputs labelled “library” and “sources”. Gradle knows which sources
-              belong to which jar.
+              belong to which jar. Neither IDE runs those tasks by itself, so the plugin has to add
+              them to the sync.
             </td>
           </tr>
           <tr>
@@ -448,8 +412,8 @@
               >
             </th>
             <td>
-              The same, but a second project such as <code>:minecraft</code> builds the jars. For
-              information only: it adds a project for no real gain.
+              The same, but a second project such as <code>:minecraft</code> builds the jars. It
+              adds a project for no real gain.
             </td>
             <td>
               <b class="s n"><i></i>Not yet</b>Finds the classes jar, but discards the sources
@@ -477,7 +441,8 @@
           <tr class="g">
             <td colspan="4">
               <b>Local file</b> The mod depends on <code>files(task.output)</code>. Gradle only
-              knows “here’s a jar”, so the plugin has to connect the sources.
+              knows “here’s a jar”, so the plugin has to connect the sources. The plugin has to add
+              its tasks to the sync here too.
             </td>
           </tr>
           <tr>
@@ -543,10 +508,7 @@
                 ></small
               >
             </th>
-            <td>
-              Classes and sources go in the same jar. An artifact transform can change both
-              together.
-            </td>
+            <td>Classes and sources go in the same jar.</td>
             <td>
               <b class="s h"><i></i>One click</b>IntelliJ sees the source files and offers Attach
               Sources.
@@ -556,20 +518,198 @@
               ModDevGradle uses separate jars here.
             </td>
           </tr>
+          <tr class="g">
+            <td colspan="4">
+              <b>For comparison</b> How normal published libraries list their sources.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">With a .module file<small>Libraries using withSourcesJar()</small></th>
+            <td>The file lists a sources variant.</td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>Uses the listed variant. If the file doesn’t list
+              one, IntelliJ finds no sources, even if a <code>-sources.jar</code> was published.
+              That’s correct: it should trust the metadata, and the library should fix what it
+              publishes. Some reports in
+              <a href="https://youtrack.jetbrains.com/issue/IDEA-252320">IDEA-252320</a> are this
+              case.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>The same older lookup by name. It ignores what the
+              .module file lists, so a library’s extra jars, such as test fixtures, get the main
+              sources or none (<a href="https://github.com/eclipse-buildship/buildship/issues/1042"
+                >buildship#1042</a
+              >,
+              <a href="https://github.com/eclipse-buildship/buildship/issues/1213">buildship#1213</a
+              >). Gradle says
+              <a href="https://github.com/gradle/gradle/issues/25861"
+                >ignoring that file is intended</a
+              >
+              in this legacy API, which it
+              <a href="https://github.com/gradle/gradle/issues/26365">plans to remove</a>.
+            </td>
+          </tr>
         </tbody>
       </table>
       <p class="note">
-        As of 12 December 2026. Results assume the sources jar is built. They match tests in
+        As of 12 December 2026. Results assume the sources jar already exists. They match tests in
         IntelliJ 2026.3.0.1 and Eclipse 2026-12, using a fake Minecraft jar instead of the real
-        plugins. See Testing at the end. VS Code’s Java support is built on Eclipse, so the Eclipse
-        column should mostly apply there too. Loom PR #1690 is an experimental, opt-in draft, so it
-        may change a lot.
+        plugins. See Testing at the end. Loom PR #1690 is an experimental, opt-in draft, so it may
+        change a lot.
       </p>
-      <h2 class="h">What each plugin does when the IDE syncs</h2>
+      <h2 id="transforms" class="h">Adding an artifact transform</h2>
       <p class="note t">
-        This is about building the jars, not attaching them. Compiling always builds them. An IDE
-        sync usually doesn’t run tasks, so plugins that build the jars with a task add that task to
-        the sync. Users don’t set anything up.
+        A transform is an extra step on top of an approach above, not another way to get Minecraft.
+        Gradle runs it on a finished jar and caches the result.
+      </p>
+      <p class="note t">
+        <b>Useful for</b> small changes to one jar, such as a mod’s access transformer, or remapping
+        another mod. <b>Not for</b> downloading or decompiling Minecraft. Loom, paperweight-userdev
+        and ModDevGradle don’t use one for Minecraft.
+      </p>
+      <table class="sync">
+        <colgroup>
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Added to</th>
+            <th scope="col">How it works</th>
+            <th scope="col">IntelliJ</th>
+            <th scope="col">Eclipse</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">A library, the ideal way<small>Any Module row</small></th>
+            <td>
+              Gradle modifies the jars as it resolves them. A custom attribute triggers it. It can
+              change existing sources or generate them.
+            </td>
+            <td>
+              <b class="s h"><i></i>Untransformed sources</b>IntelliJ doesn’t ask for the custom
+              attribute, so the transform never runs on the sources. It gets the ones from before
+              it, or none if the transform was meant to generate them. Reported in
+              <a
+                href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
+                >a comment on IDEA-254862</a
+              >, with a fix that works when asking Gradle directly. If a transform fails, the sync
+              still succeeds and shows no error (<a
+                href="https://youtrack.jetbrains.com/issue/IDEA-312545"
+                >IDEA-312545</a
+              >).
+            </td>
+            <td>
+              <b class="s h"><i></i>Untransformed sources</b>The older lookup attaches the sources
+              from before the transform, so they may not match the classes. If the transform was
+              meant to generate them, it finds none. Reported in
+              <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>. From its
+              code, the draft
+              <a href="https://github.com/gradle/gradle/pull/39332">gradle#39332</a> doesn’t ask for
+              the custom attribute either. An Eclipse classpath hook can attach the right ones.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">A library, with the bundling trick<small>Any Module row</small></th>
+            <td>
+              The plugin
+              <a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/SourcesTransform.kt"
+                >sets up the sources</a
+              >
+              so that bundling, an attribute IntelliJ already asks for, triggers the transform. Once
+              the IDEs are fixed, this won’t be needed. If a custom attribute also changes the jars,
+              one transform has to cover both, or the sources get changed twice after the fix.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>The transform runs during the sync. Needs
+              <a
+                href="https://github.com/JetBrains/intellij-community/commit/90ffef33f8e21d665620d4ab372a6ecef3d079cd"
+                >two</a
+              >
+              <a
+                href="https://github.com/JetBrains/intellij-community/commit/f05d133851131b87e419da2a327c59751e7a8bd5"
+                >fixes</a
+              >
+              that are in 2026.3.
+            </td>
+            <td>
+              <b class="s h"><i></i>Needs a classpath hook</b>The older lookup doesn’t run the
+              transform. An
+              <a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
+                >Eclipse classpath hook</a
+              >
+              can ask Gradle for the sources and attach them.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">A project’s outputs<small>Either variants row</small></th>
+            <td>The transform changes both jars.</td>
+            <td>
+              <b class="s n"><i></i>Classes only</b>The classes are changed, but IntelliJ still
+              discards the sources, as without a transform.
+            </td>
+            <td>
+              <b class="s n"><i></i>No</b>The classes are still missing, as without a transform.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Separate local jars<small>With an Eclipse classpath hook</small></th>
+            <td>The transform changes both jars, and the hook connects them.</td>
+            <td>
+              <b class="s n"><i></i>Classes only</b>The classes are changed, but nothing connects
+              the sources.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>The hook adds the changed sources.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">One merged jar</th>
+            <td>One transform changes the classes and sources together.</td>
+            <td>
+              <b class="s h"><i></i>One click</b>Same as without a transform.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>Same as without a transform.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h2 id="editors" class="h">Other editors</h2>
+      <p class="note t">
+        Zed, Neovim, Emacs and Helix can use Eclipse’s
+        <a href="https://github.com/eclipse-jdtls/eclipse.jdt.ls">Java language server</a>, which
+        imports Gradle projects the way Eclipse does. Tested by itself, it gave the same results as
+        Eclipse for every setup and prototype on this page. The editors themselves weren’t tested.
+      </p>
+      <p class="note t">
+        VS Code uses the same language server, but its Gradle extension replaces the import with
+        <a
+          href="https://github.com/microsoft/build-server-for-gradle/blob/525d8bf69732fb3df1d2377635c04e79f62742bf/plugin/src/main/java/com/microsoft/java/bs/gradle/plugin/dependency/DependencyCollector.java"
+          >Microsoft’s build server</a
+        >
+        by default. That only looks for sources for normal libraries. For a jar file or a project’s
+        output it passes on the classes jar alone, and it ignores Eclipse’s classpath hook and
+        <code>synchronizationTasks</code>. VS Code then shows code it decompiled itself, not the
+        plugin’s sources.
+      </p>
+      <p class="note" style="margin-top: 0">
+        Tested with version 3.18.0 of the extension, but without VS Code: approaches that look like
+        a normal library got their sources, and so did one merged jar. Separate jars didn’t, so
+        prototype C works there and A and B don’t. Setting
+        <code>java.gradle.buildServer.enabled</code> to <code>off</code> goes back to Eclipse’s
+        import, where all three work.
+      </p>
+      <h2 id="sync" class="h">What each plugin does when the IDE syncs</h2>
+      <p class="note t">
+        This is about preparing the jars, not attaching them. Compiling always prepares them first.
+        An IDE sync usually doesn’t run tasks, so plugins that prepare the jars with a task add that
+        task to the sync. Users don’t set anything up.
       </p>
       <table class="sync">
         <colgroup>
@@ -581,7 +721,7 @@
         <thead>
           <tr>
             <th scope="col">Plugin</th>
-            <th scope="col">Jars built by</th>
+            <th scope="col">Jars prepared by</th>
             <th scope="col">IntelliJ sync</th>
             <th scope="col">Eclipse sync</th>
           </tr>
@@ -593,6 +733,17 @@
             <td>
               <b class="s h"><i></i>Classes only</b>The classes jar is ready once Gradle configures.
               The sources aren’t until you run genSources.
+            </td>
+            <td>
+              <b class="s h"><i></i>Classes only</b>Same.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">VanillaGradle<small>From its code, not tested in an IDE</small></th>
+            <td>Looking up the dependency. Sources come from running decompile yourself.</td>
+            <td>
+              <b class="s h"><i></i>Classes only</b>The sync looks up the dependency, which prepares
+              the classes jar.
             </td>
             <td>
               <b class="s h"><i></i>Classes only</b>Same.
@@ -652,17 +803,19 @@
           </tr>
         </tbody>
       </table>
-      <h2 class="h">Prototypes with real Minecraft</h2>
+      <h2 id="prototypes" class="h">Prototypes with real Minecraft</h2>
       <p class="note t">
-        Two small builds in
+        Three small builds in
         <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes">prototypes</a>
         that do the whole job in both IDEs, unlike the setups in Testing, which each try one thing.
-        Both use the same tasks: download the client from Mojang, apply a
-        <a href="https://github.com/FabricMC/class-tweaker">class tweaker</a> file, decompile with
-        Vineflower, then change the line numbers in the classes to match the sources. They only
-        differ in how the jars reach the IDE. They work with 26.1 and newer, which aren’t
-        obfuscated, and were tested with 26.4. They aren’t plugins you can use: there’s no server,
-        no way to run the game, and no changes from other mods.
+        All of them download the client from Mojang, decompile it with Vineflower, change the line
+        numbers in the classes to match, and then apply the mod’s access transformer to the classes
+        and the sources with NeoForge’s
+        <a href="https://github.com/neoforged/AccessTransformers">AccessTransformers</a> and
+        <a href="https://github.com/neoforged/JavaSourceTransformer">JST</a>. They differ in how the
+        jars reach the IDE. They’re for 26.1 and newer, which aren’t obfuscated, and were tested
+        with 26.4. They aren’t plugins you can use: there’s no server, no way to run the game, and
+        no changes from other mods.
       </p>
       <table class="sync">
         <colgroup>
@@ -743,40 +896,85 @@
               passing a project’s sources to Eclipse.
             </td>
           </tr>
+          <tr class="g">
+            <td colspan="4">
+              <b>C. On lookup</b> Minecraft is a normal library in a local Maven repo, prepared when
+              Gradle looks it up. VanillaGradle does this for the classes.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Today</th>
+            <td>
+              No sync hook, merged jar or classpath hook, because there’s no task to run. The work
+              runs before any task, so everything waits for it and Gradle can’t skip or cache it.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>It looks like any library.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>Same.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Once fixed</th>
+            <td>
+              Doesn’t depend on any of the open issues, but they don’t change when the work runs
+              either.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>Same as today.
+            </td>
+            <td>
+              <b class="s y"><i></i>Automatic</b>Same as today.
+            </td>
+          </tr>
         </tbody>
       </table>
       <div class="note notes">
         <p>
-          <b>Syncing.</b> Neither IDE runs the tasks that build a dependency by itself, so the sync
-          has to be told to, and the fixes above don’t change that. Eclipse has a Gradle setting for
-          it. For IntelliJ, plugins add the task to the sync themselves (<a
+          <b>Syncing.</b> Neither IDE runs the tasks that build a dependency by itself, so in A and
+          B the sync has to be told to, and the fixes above don’t change that. Eclipse has a Gradle
+          setting for it. For IntelliJ, plugins add the task to the sync themselves (<a
             href="https://youtrack.jetbrains.com/issue/IDEA-167533"
             >IDEA-167533</a
-          >, where JetBrains said it’s Gradle’s job). On the test machine, a first import took 76 to
-          138 seconds in IntelliJ and 41 to 72 in Eclipse, mostly decompiling. With the jars built,
-          it took about 20 and 2.
+          >, where JetBrains said it’s Gradle’s job). C doesn’t need this, because a sync looks up
+          every dependency anyway. A first import of all three together took about a minute, mostly
+          decompiling. With the jars already there, it took 9 seconds in IntelliJ and 1 in Eclipse.
         </p>
         <p>
-          <b>Breakpoints.</b> In both, a debugger stopped on the chosen line of the decompiled
+          <b>C isn’t quite configuration.</b> Running <code>gradlew help</code> does nothing in C,
+          but compiling or syncing decompiles Minecraft while Gradle is still working out what to
+          run. The hook it uses is a public part of Gradle meant for choosing versions, not for
+          preparing jars.
+        </p>
+        <p>
+          <b>When something fails.</b> In A and B, both IDEs show which task failed and why. In C
+          they only say that the library couldn’t be found, so the plugin has to print the reason
+          itself. IntelliJ still imports the project, without Minecraft. In Eclipse the import fails
+          in all three. A failing artifact transform shows nothing in IntelliJ.
+        </p>
+        <p>
+          <b>Breakpoints.</b> In all three, a debugger stopped on the chosen line of the decompiled
           source.
         </p>
         <p>
-          <b>When a task fails.</b> Both IDEs show which task failed and why. IntelliJ still imports
-          the project, without Minecraft. In Eclipse the whole import fails. A failing artifact
-          transform shows nothing in IntelliJ.
+          <b>Order of the steps.</b> Minecraft is decompiled once, and each mod’s changes are
+          applied after. Changing an access transformer takes about 10 seconds instead of
+          decompiling again. That needs a tool that can edit sources, like JST. Without one, the
+          changes can go first. Everything else stays the same, but Minecraft is decompiled once for
+          each different set of changes.
         </p>
         <p>
-          <b>Caching.</b> The prototypes turn on Gradle’s build cache, which is off by default, so a
-          second project or a clean build doesn’t decompile again. A plugin can’t count on users
-          having it on. paperweight-userdev and ModDevGradle turn it off for their setup task and
-          keep their own caches. With Gradle’s cache, leave the version out of the jar’s file name.
-          Gradle won’t use the cache if the file already exists and the task’s last run didn’t write
-          it, so going from 26.4 to 26.1 and back would decompile 26.4 again. With a fixed name,
-          going back took 5 seconds instead of 51. ModDevGradle has versions in its file names, but
-          its own cache should avoid most of that work.
+          <b>Preparing and caching.</b> All three share the same code for preparing Minecraft, with
+          its own cache in the Gradle user home, so projects with the same changes share the work. A
+          and B run it in one task. paperweight-userdev and ModDevGradle work this way too, rather
+          than using Gradle’s build cache, which is off by default. In A and B each project still
+          gets its own copy of the jars, because two tasks can’t safely write the same file. In C
+          they can share one copy, because no task owns it. The prototypes never delete old results
+          from the cache. A real plugin should.
         </p>
       </div>
-      <h2 class="h">Not prototyped</h2>
+      <h2 id="not-prototyped" class="h">Not prototyped</h2>
       <table class="sync plain">
         <colgroup>
           <col />
@@ -793,7 +991,7 @@
         <tbody>
           <tr class="g">
             <td colspan="3">
-              <b>Other ways to give the IDE the jars</b> These would replace A or B.
+              <b>Other ways to give the IDE the jars</b> These would replace A, B or C.
             </td>
           </tr>
           <tr>
@@ -817,8 +1015,8 @@
               worked.
             </td>
             <td>
-              If running a task before opening the project is fine. To need no extra step, Gradle
-              would have to let a plugin say which task makes a library.
+              If running a task before opening the project is fine. C gets the same result without
+              the extra step, by not using a task.
             </td>
           </tr>
           <tr>
@@ -835,46 +1033,33 @@
           </tr>
           <tr class="g">
             <td colspan="3">
-              <b>Other ways to build the jars</b> The IDE would get the same jars, so these could
-              work with A or B.
+              <b>Another way to prepare the jars</b> The IDE would get the same jars.
             </td>
           </tr>
-          <tr>
-            <th scope="row">Decompile once, then apply each project’s changes</th>
-            <td>
-              One project decompiles an unchanged Minecraft, and each mod’s tasks use its jars
-              through a normal dependency between projects. It’s left out because it doesn’t affect
-              the IDE. The hard part is making each change in the sources as well as the classes.
-              NeoForge has tools for both that read the same access transformer file:
-              <a href="https://github.com/neoforged/AccessTransformers">AccessTransformers</a> for
-              classes and <a href="https://github.com/neoforged/JavaSourceTransformer">JST</a> for
-              sources. ModDevGradle uses JST, then recompiles the sources to get the classes.
-            </td>
-            <td>
-              Builds with many mods that change Minecraft differently. The prototypes decompile once
-              for each different class tweaker file. Mods with the same file already share the
-              result through the build cache.
-            </td>
-          </tr>
+
           <tr>
             <th scope="row">Artifact transforms for everything</th>
             <td>
-              A transform starts from one jar, but the classes and sources come from connected steps
-              with several inputs. Failures are also hidden in IntelliJ (<a
+              Decompiling also needs the jars of the game’s libraries. Gradle can pass them to a
+              transform, but may then make one jar for compiling and another for running
+              (module-transform-dependencies). The line numbers from decompiling also have to go
+              back into the classes. Failures are also hidden in IntelliJ (<a
                 href="https://youtrack.jetbrains.com/issue/IDEA-312545"
                 >IDEA-312545</a
               >).
             </td>
             <td>
               Single steps that start from one jar, such as remapping another mod, or applying a
-              project’s changes to a finished merged jar (file-merged-transform).
+              project’s changes to a finished merged jar (file-merged-transform). It could also do
+              that step in C. Gradle would then cache it, but each IDE would need a workaround
+              again.
             </td>
           </tr>
         </tbody>
       </table>
       <div class="two">
         <section>
-          <h2>IntelliJ history</h2>
+          <h2 id="history">IntelliJ history</h2>
           <ul>
             <li>
               <time>Jun 2024</time
@@ -1018,14 +1203,14 @@
           </ul>
         </section>
       </div>
-      <h2 class="h" style="margin-top: 30px">Testing</h2>
+      <h2 id="testing" class="h" style="margin-top: 30px">Testing</h2>
       <p class="note t">
         The setups and the script that runs them are in
         <a href="https://github.com/jpenilla/mc-ide-sources">jpenilla/mc-ide-sources</a>. Each setup
         is a small Gradle project that makes a tiny fake Minecraft jar and adds it the way a plugin
         would. None of them use Minecraft or the real plugins. Each was imported into IntelliJ
         2026.3.0.1 and Eclipse 2026-12 with Gradle 9.9.4, with no window open, and the IDE was asked
-        what it finds. That was done once on a fresh import and once with the jars already built.
+        what it finds. That was done once on a fresh import and once with the jars already there.
         “Not built” means the class was missing on a fresh import. “One click” means IntelliJ’s own
         check for offering Attach Sources passed. The click itself wasn’t tested. In the
         module-generated setups, the transform only stands in for a decompiler and finishes
@@ -1057,86 +1242,16 @@
             <td>Sources attached</td>
           </tr>
           <tr>
-            <th scope="row">module-gmm</th>
-            <td>A library using withSourcesJar()</td>
+            <th scope="row">module-on-lookup</th>
+            <td>VanillaGradle, but with the sources prepared at the same time</td>
             <td>Sources attached</td>
             <td>Sources attached</td>
           </tr>
           <tr>
-            <th scope="row">module-gmm-no-sources</th>
-            <td>A library whose .module file leaves out its sources</td>
-            <td>No sources, which is correct</td>
-            <td>Sources attached, found by name</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform</th>
-            <td>No plugin yet. Changes existing sources, the ideal way.</td>
-            <td>Original sources attached, not transformed ones</td>
-            <td>Original sources attached, not transformed ones</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform-bundling</th>
-            <td>The same, with the bundling trick</td>
-            <td>Transformed sources attached</td>
-            <td>Original sources attached, not transformed ones</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform-eclipse-hook</th>
-            <td>The ideal way, with an Eclipse classpath hook</td>
-            <td>Original sources attached, not transformed ones</td>
-            <td>Transformed sources attached</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform-bundling-eclipse-hook</th>
-            <td>The bundling trick, with an Eclipse classpath hook</td>
-            <td>Transformed sources attached</td>
-            <td>Transformed sources attached</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform-bundling-shared</th>
-            <td>module-transform-bundling, with a library that module-pom uses untransformed</td>
-            <td>Transformed sources attached. The two stay separate.</td>
-            <td>Original sources attached, not transformed ones</td>
-          </tr>
-          <tr>
-            <th scope="row">module-transform-dependencies</th>
-            <td>
-              module-transform, where the transform also reads the library’s dependencies, as a
-              decompiler might. Gradle then makes one jar for compiling and another for running.
-            </td>
-            <td>
-              Original sources attached, not transformed ones. Both jars go in one library, used for
-              compiling and running.
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-258432">IDEA-258432</a> reported in
-              2020 that it was only used for running, but that didn’t happen here.
-            </td>
-            <td>
-              Original sources attached, not transformed ones. Only one of the two jars is listed.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">module-generated</th>
-            <td>No plugin yet. Generates sources from the classes jar, the ideal way.</td>
-            <td>No sources</td>
-            <td>No sources</td>
-          </tr>
-          <tr>
-            <th scope="row">module-generated-bundling</th>
-            <td>The same, with the bundling trick</td>
-            <td>Generated sources attached</td>
-            <td>No sources</td>
-          </tr>
-          <tr>
-            <th scope="row">module-generated-eclipse-hook</th>
-            <td>The ideal way, with an Eclipse classpath hook</td>
-            <td>No sources</td>
-            <td>Generated sources attached</td>
-          </tr>
-          <tr>
-            <th scope="row">module-generated-bundling-eclipse-hook</th>
-            <td>The bundling trick, with an Eclipse classpath hook</td>
-            <td>Generated sources attached</td>
-            <td>Generated sources attached</td>
+            <th scope="row">module-ivy</th>
+            <td>module-on-lookup, with an Ivy file like VanillaGradle’s instead of a POM</td>
+            <td>Sources attached</td>
+            <td>Sources attached</td>
           </tr>
           <tr>
             <th scope="row">variants-self</th>
@@ -1224,8 +1339,111 @@
             <td>Built and transformed, one click</td>
             <td>Built and transformed sources attached</td>
           </tr>
+          <tr class="g">
+            <td colspan="4"><b>With a transform on a library</b></td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform</th>
+            <td>No plugin yet. Changes existing sources, the ideal way.</td>
+            <td>Original sources attached, not transformed ones</td>
+            <td>Original sources attached, not transformed ones</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-bundling</th>
+            <td>The same, with the bundling trick</td>
+            <td>Transformed sources attached</td>
+            <td>Original sources attached, not transformed ones</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-eclipse-hook</th>
+            <td>The ideal way, with an Eclipse classpath hook</td>
+            <td>Original sources attached, not transformed ones</td>
+            <td>Transformed sources attached</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-bundling-eclipse-hook</th>
+            <td>The bundling trick, with an Eclipse classpath hook</td>
+            <td>Transformed sources attached</td>
+            <td>Transformed sources attached</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-bundling-shared</th>
+            <td>module-transform-bundling, with a library that module-pom uses untransformed</td>
+            <td>Transformed sources attached. The two stay separate.</td>
+            <td>Original sources attached, not transformed ones</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-dependencies</th>
+            <td>
+              module-transform, where the transform also reads the library’s dependencies, as a
+              decompiler might. Gradle then makes one jar for compiling and another for running.
+            </td>
+            <td>
+              Original sources attached, not transformed ones. Both jars go in one library, used for
+              compiling and running.
+              <a href="https://youtrack.jetbrains.com/issue/IDEA-258432">IDEA-258432</a> reported in
+              2020 that it was only used for running, but that didn’t happen here.
+            </td>
+            <td>
+              Original sources attached, not transformed ones. Only one of the two jars is listed.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">module-generated</th>
+            <td>No plugin yet. Generates sources from the classes jar, the ideal way.</td>
+            <td>No sources</td>
+            <td>No sources</td>
+          </tr>
+          <tr>
+            <th scope="row">module-generated-bundling</th>
+            <td>The same, with the bundling trick</td>
+            <td>Generated sources attached</td>
+            <td>No sources</td>
+          </tr>
+          <tr>
+            <th scope="row">module-generated-eclipse-hook</th>
+            <td>The ideal way, with an Eclipse classpath hook</td>
+            <td>No sources</td>
+            <td>Generated sources attached</td>
+          </tr>
+          <tr>
+            <th scope="row">module-generated-bundling-eclipse-hook</th>
+            <td>The bundling trick, with an Eclipse classpath hook</td>
+            <td>Generated sources attached</td>
+            <td>Generated sources attached</td>
+          </tr>
+          <tr class="g">
+            <td colspan="4"><b>For comparison</b> Normal published libraries.</td>
+          </tr>
+          <tr>
+            <th scope="row">module-gmm</th>
+            <td>A library using withSourcesJar()</td>
+            <td>Sources attached</td>
+            <td>Sources attached</td>
+          </tr>
+          <tr>
+            <th scope="row">module-gmm-no-sources</th>
+            <td>A library whose .module file leaves out its sources</td>
+            <td>No sources, which is correct</td>
+            <td>Sources attached, found by name</td>
+          </tr>
         </tbody>
       </table>
     </main>
+    <script>
+      // Marks the section you're in.
+      const links = [...document.querySelectorAll("nav a")];
+      function mark() {
+        const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+        const passed = links.filter(
+          (a) => document.querySelector(a.hash).getBoundingClientRect().top < 90,
+        );
+        const now = end ? links.at(-1) : passed.at(-1);
+        for (const a of links)
+          a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+      }
+      addEventListener("scroll", mark, { passive: true });
+      mark();
+    </script>
   </body>
 </html>
