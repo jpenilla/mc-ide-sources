@@ -1,5 +1,5 @@
 // The same as variants-other-transform, but it uses the same producer as variants-other, which doesn't transform it.
-// Gradle gives this project the transformed jar, but IntelliJ uses the untransformed one for both.
+// Gradle gives this project the transformed jar, but IntelliJ uses the untransformed one for both, because it reads variants-other first.
 plugins { java; eclipse }
 
 patchLibraries()
