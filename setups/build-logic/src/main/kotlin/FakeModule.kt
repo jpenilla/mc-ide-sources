@@ -95,7 +95,7 @@ private fun Project.writeFakeModule(moduleFile: ModuleFile, sourcesJar: Boolean 
     }
 }
 
-private fun pom(artifact: String, extra: String = "") =
+internal fun pom(artifact: String, extra: String = "") =
     """<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>""" +
         "<groupId>lab</groupId><artifactId>$artifact</artifactId><version>1</version>$extra</project>"
 
