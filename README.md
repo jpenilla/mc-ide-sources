@@ -10,7 +10,7 @@ How Minecraft Gradle plugins get sources attached in IntelliJ and Eclipse, with 
 tools/check.sh
 ```
 
-This imports every project in `setups` into both IDEs, with no windows, and prints what each one finds. `red` means the class is missing, and `no sources` means you'd see decompiled code.
+This imports every project in `setups` into both IDEs, with no windows, and prints what each one finds. `red` means the class is missing, `no sources` means you'd see decompiled code, and `one click` means IntelliJ offers to attach them.
 
 It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
 
