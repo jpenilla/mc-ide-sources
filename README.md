@@ -15,3 +15,7 @@ This imports every project in `setups` into both IDEs, with no windows, and prin
 It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
 
 To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and import `setups` as a Gradle project. `tools/reset.sh` makes everything fresh again.
+
+## License
+
+[CC0](LICENSE): do whatever you want with it.
