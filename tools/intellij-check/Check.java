@@ -15,7 +15,7 @@ import java.util.*;
 /** Runs inside IntelliJ with no window: imports the repo as a Gradle project, then asks IntelliJ what it sees. */
 public class Check implements ApplicationStarter {
     @Override public int getRequiredModality() { return NOT_IN_EDT; }
-    @Override public boolean isHeadless() { return true; }
+    @Override public boolean isHeadless() { return Boolean.getBoolean("java.awt.headless"); }
 
     @Override public void main(List<String> args) {
         int code = 1;
@@ -36,8 +36,7 @@ public class Check implements ApplicationStarter {
         project.getMessageBus().connect().subscribe(ProjectDataImportListener.TOPIC, new ProjectDataImportListener() {
             @Override public void onImportFailed(String path, Throwable t) { failed[0] = String.valueOf(t); }
         });
-        kotlinx.coroutines.BuildersKt.runBlocking(kotlin.coroutines.EmptyCoroutineContext.INSTANCE,
-            (scope, next) -> Observation.INSTANCE.awaitConfiguration(project, m -> { System.out.println(m); return kotlin.Unit.INSTANCE; }, next));
+        await(project);
         System.out.println("Import took " + (System.nanoTime() - start) / 1_000_000_000 + "s");
         if (failed[0] != null) throw new IllegalStateException("Import failed: " + failed[0]);
         int modules = com.intellij.openapi.module.ModuleManager.getInstance(project).getModules().length;
@@ -45,14 +44,24 @@ public class Check implements ApplicationStarter {
         ApplicationManager.getApplication().invokeAndWait(() -> VirtualFileManager.getInstance().syncRefresh());
         DumbService.getInstance(project).waitForSmartMode();
 
+        if (Boolean.getBoolean("check.resync")) {
+            Files.write(out, Resync.run(project, root));
+            return;
+        }
         var lines = new ArrayList<String>();
         try (var dirs = Files.list(root)) {
-            for (Path dir : dirs.sorted().toList()) {
+            for (Path dir : java.util.stream.Stream.concat(java.util.stream.Stream.of(root), dirs.sorted()).toList()) {
                 Path main = dir.resolve("src/main/java/mod/Main.java");
                 if (Files.exists(main)) lines.add(dir.getFileName() + "\t" + ReadAction.computeBlocking(() -> look(project, main)));
             }
         }
         Files.write(out, lines);
+    }
+
+    /** Waits for the import to finish. */
+    static void await(Project project) throws Exception {
+        kotlinx.coroutines.BuildersKt.runBlocking(kotlin.coroutines.EmptyCoroutineContext.INSTANCE,
+            (scope, next) -> Observation.INSTANCE.awaitConfiguration(project, m -> { System.out.println(m); return kotlin.Unit.INSTANCE; }, next));
     }
 
     static String look(Project project, Path main) throws Exception {

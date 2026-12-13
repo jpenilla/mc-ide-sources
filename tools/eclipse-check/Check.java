@@ -17,7 +17,8 @@ public class Check implements IApplication {
         var config = BuildConfiguration.forRootProjectDirectory(root).overrideWorkspaceConfiguration(true)
             .gradleUserHome(new File(System.getenv("GRADLE_USER_HOME"))).build();
         long start = System.nanoTime();
-        var result = GradleCore.getWorkspace().createBuild(config).synchronize(new NullProgressMonitor());
+        var build = GradleCore.getWorkspace().createBuild(config);
+        var result = build.synchronize(new NullProgressMonitor());
         System.out.println("Import took " + (System.nanoTime() - start) / 1_000_000_000 + "s");
         if (!result.getStatus().isOK()) {
             System.err.println("Import failed: " + result.getStatus());
@@ -25,8 +26,14 @@ public class Check implements IApplication {
             return 1;
         }
         Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, null);
+        if (Boolean.getBoolean("check.resync")) {
+            Files.write(out, Resync.run(root, build));
+            return 0;
+        }
         var lines = new ArrayList<String>();
-        for (File dir : Objects.requireNonNull(root.listFiles())) {
+        var dirs = new ArrayList<File>(List.of(Objects.requireNonNull(root.listFiles())));
+        dirs.add(root);
+        for (File dir : dirs) {
             if (new File(dir, "src/main/java/mod").exists()) lines.add(dir.getName() + "\t" + look(dir.getName()));
         }
         Collections.sort(lines);

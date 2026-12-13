@@ -1,0 +1,6 @@
+#!/bin/bash
+# Stops a commit if the findings page isn't formatted. To turn it on: git config core.hooksPath .githooks
+git diff --cached --quiet -- docs/index.html && exit 0
+"$(git rev-parse --show-toplevel)/tools/format.sh" --check > /dev/null 2>&1 && exit 0
+echo "docs/index.html isn't formatted. Run tools/format.sh and add it again."
+exit 1

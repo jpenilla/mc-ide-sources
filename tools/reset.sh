@@ -3,6 +3,6 @@
 set -e
 . "$(dirname "$0")/env.sh"
 cd "$setups"
-for d in */ .; do (cd "$d" && rm -rf .gradle .idea .project .classpath .settings build bin); done
+for d in */ mods/*/ .; do [ -d "$d" ] || continue; (cd "$d" && rm -rf .gradle .idea .project .classpath .settings build bin); done
 rm -rf "$cache/workspace"
 echo "Fresh."

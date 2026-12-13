@@ -3,9 +3,10 @@
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 setups="$root/${BUILD:-setups}" # or prototypes
 cache="$root/.cache"
-results="$cache/results${BUILD:+-$BUILD}"
+gradlew="$setups/gradlew"; [ -f "$gradlew" ] || gradlew="$root/setups/gradlew"
+results="$cache/results${BUILD:+-${BUILD#.cache/}}"
 mkdir -p "$cache/home" "$results"
-export GRADLE_USER_HOME="$cache/gradle"
+export GRADLE_USER_HOME="$cache/${GRADLE_HOME_NAME:-gradle}"
 # Gradle needs a JDK, not just a JRE.
 if [ -z "$JAVA_HOME" ]; then JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"; fi
 export JAVA_HOME
