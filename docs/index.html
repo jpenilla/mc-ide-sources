@@ -413,7 +413,7 @@
               <a
                 href="https://youtrack.jetbrains.com/issue/IDEA-379056#focus=Comments-27-14797312.0-0"
                 >a comment on IDEA-379056</a
-              >.
+              >. For now, putting the sources in the classes jar too gets you one click.
             </td>
             <td>
               <b class="s n"><i></i>No</b>Gradle
@@ -424,7 +424,7 @@
               of Eclipse’s jar list, so the classes are missing too. Reported in
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> and
               <a href="https://github.com/eclipse-buildship/buildship/issues/1368">buildship#1368</a
-              >. A classpath hook would have to add both jars.
+              >. For now, a classpath hook can add both jars.
             </td>
           </tr>
           <tr>
@@ -909,6 +909,15 @@
             <td>No plugin yet</td>
             <td>Not built. Once built, classes but no sources.</td>
             <td>Classes missing, even once built</td>
+          </tr>
+          <tr>
+            <th scope="row">variants-self-workarounds</th>
+            <td>
+              No plugin yet. variants-self, with sync hooks, a merged jar for IntelliJ and an
+              Eclipse classpath hook.
+            </td>
+            <td>Built, one click</td>
+            <td>Built and sources attached</td>
           </tr>
           <tr>
             <th scope="row">variants-self-transform</th>

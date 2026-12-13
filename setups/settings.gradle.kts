@@ -7,7 +7,7 @@ include(
     "module-transform-dependencies",
     "module-generated", "module-generated-eclipse-hook",
     "module-generated-bundling", "module-generated-bundling-eclipse-hook",
-    "variants-self", "variants-self-transform",
+    "variants-self", "variants-self-workarounds", "variants-self-transform",
     "variants-other", "variants-other-transform", "variants-other-transform-shared",
     "variants-producer", "variants-producer-transform",
     "file-sibling", "file-sibling-transform",
