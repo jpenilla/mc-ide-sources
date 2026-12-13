@@ -224,9 +224,6 @@
         background: var(--hot);
         transform-origin: 0 0;
       }
-      .loaded nav i {
-        transition: transform 0.25s ease-out;
-      }
       /* When you point at a name, shows how the bar would change if you click it. */
       nav i.peek {
         background: color-mix(in srgb, var(--hot) 35%, var(--bg));
@@ -238,8 +235,7 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .loaded nav a,
-        .loaded nav i {
+        .loaded nav a {
           transition: none;
         }
       }
@@ -2133,12 +2129,12 @@
     </main>
     <script>
       // Marks the section you're in, and fills the bar as you read. It reaches a name when you reach its section.
+      // Pointing at a name shows where the bar would go, in a lighter color. A click settles that until you arrive.
       const nav = document.querySelector("nav");
       const links = [...nav.querySelectorAll("a")];
       const bar = nav.appendChild(document.createElement("i"));
       const peek = nav.appendChild(document.createElement("i"));
       peek.className = "peek";
-      let pointed;
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       // The title shrinks with the scroll position, so it moves exactly as far as you scroll. On a narrow screen it starts
       // as two lines, and the second moves up next to the first.
@@ -2175,41 +2171,79 @@
         });
       }
       let current = nav.querySelector("[aria-current]");
-      function update() {
-        heading.classList.toggle("small", scrollY >= up);
-        if (!window.ScrollTimeline) {
-          for (const a of shrinking) a.currentTime = 1000 * Math.min(Math.max(scrollY / up, 0), 1);
-        }
-        const bottom = document.documentElement.scrollHeight - innerHeight;
-        // Where each section starts on the page, and its name in the bar. Ends with the end of both.
-        const stops = links.map((a, i) => {
-          const section = document.querySelector(a.hash);
-          const top = section.getBoundingClientRect().top + scrollY;
-          const start = top - parseFloat(getComputedStyle(section).scrollMarginTop);
-          return i ? [Math.min(start, bottom), a.offsetLeft] : [0, 0];
-        });
+      // Where each section starts on the page, and its name in the bar. Ends with the end of both.
+      let stops;
+      let bottom;
+      function startOf(section) {
+        const top = section.getBoundingClientRect().top + scrollY;
+        const start = top - parseFloat(getComputedStyle(section).scrollMarginTop);
+        return Math.min(Math.max(start, 0), bottom);
+      }
+      function measureSections() {
+        bottom = document.documentElement.scrollHeight - innerHeight;
+        stops = links.map((a, i) =>
+          i ? [startOf(document.querySelector(a.hash)), a.offsetLeft] : [0, 0],
+        );
         stops.push([bottom, nav.scrollWidth]);
-        // Browsers round scroll positions, so being a pixel short still counts.
-        const sectionAt = (y) => {
-          let i = links.length - 1;
-          while (i > 0 && y < stops[i][0] - 1) i--;
-          return i;
-        };
-        const barAt = (y) => {
-          const i = sectionAt(y);
-          const [[y0, x0], [y1, x1]] = [stops[i], stops[i + 1]];
-          const done = y1 > y0 ? Math.min(Math.max((y - y0) / (y1 - y0), 0), 1) : 1;
-          return x0 + (x1 - x0) * done;
-        };
-        const y = Math.min(Math.max(scrollY, 0), bottom);
+      }
+      // Browsers round scroll positions, so being a pixel or two short still counts.
+      function sectionAt(y) {
+        let i = links.length - 1;
+        while (i > 0 && y < stops[i][0] - 2) i--;
+        return i;
+      }
+      function barAt(y) {
         const i = sectionAt(y);
-        const here = barAt(y);
-        const there = pointed ? barAt(stops[links.indexOf(pointed)][0]) : here;
-        bar.style.transform = `scaleX(${here})`;
-        peek.style.transform = `translateX(${Math.min(here, there)}px) scaleX(${Math.abs(there - here)})`;
-        if (links[i] === current) return;
+        const [[y0, x0], [y1, x1]] = [stops[i], stops[i + 1]];
+        const done = y1 > y0 ? Math.min(Math.max((y - y0) / (y1 - y0), 0), 1) : 1;
+        return x0 + (x1 - x0) * done;
+      }
+
+      let hovered; // the names you point at with the mouse and the keyboard
+      let focused;
+      let trip; // after a click, until you arrive: where it started and ends, on the page (y) and in the bar (x)
+      let shown = 0; // the end of the bar
+      let tip = 0; // the end of the lighter part
+      let gap = 0; // how far the bar still is from where it belongs, after a trip was cut short
+      let open = false; // whether the lighter part shows
+      let frame;
+      let last;
+      function draw(now) {
+        const passed = last === undefined ? 16 : Math.min(now - last, 50);
+        const left = still.matches ? 0 : Math.exp(-passed / 60);
+        const y = Math.min(Math.max(scrollY, 0), bottom);
+        if (trip && Math.abs(y - trip.y1) < 2) trip = undefined;
+        if (trip) {
+          // Moves evenly with the scroll, however long the sections in between are.
+          shown = trip.x0 + ((trip.x1 - trip.x0) * (y - trip.y0)) / (trip.y1 - trip.y0);
+        } else {
+          gap = Math.abs(gap) < 0.5 ? 0 : gap * left;
+          shown = barAt(y) + gap;
+        }
+        const target = hovered ?? focused;
+        const goal = trip ? trip.x1 : target ? barAt(stops[links.indexOf(target)][0]) : shown;
+        tip =
+          Math.abs(goal - tip) < 0.5 || (!trip && !target && !open)
+            ? goal
+            : goal + (tip - goal) * left;
+        // On the way, the bar never passes the lighter part.
+        if (trip) tip = trip.x1 > trip.x0 ? Math.max(tip, shown) : Math.min(tip, shown);
+        open = trip || target || tip !== goal;
+        bar.style.transform = `scaleX(${shown})`;
+        peek.style.transform = `translateX(${Math.min(shown, tip)}px) scaleX(${Math.abs(tip - shown)})`;
+        mark(links[sectionAt(trip ? trip.y1 : y)]);
+        frame = undefined;
+        last = now;
+        if (tip !== goal || gap) redraw();
+        else last = undefined;
+      }
+      function redraw() {
+        frame ??= requestAnimationFrame(draw);
+      }
+      function mark(a) {
+        if (a === current) return;
         current.removeAttribute("aria-current");
-        current = links[i];
+        current = a;
         current.setAttribute("aria-current", "true");
         // On a narrow screen, keeps the name in view.
         nav.scrollTo({
@@ -2220,30 +2254,64 @@
               : "smooth",
         });
       }
-      function point(a) {
-        if (a === pointed) return;
-        pointed = a;
+      function endTrip() {
+        if (!trip) return;
+        trip = undefined;
+        gap = shown - barAt(Math.min(Math.max(scrollY, 0), bottom));
+        redraw();
+      }
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const y1 = startOf(document.querySelector(a.hash));
+        const y0 = scrollY;
+        // While it's still scrolling for one click, the browser ignores the next.
+        if (trip) setTimeout(() => scrollTo({ top: y1 }));
+        gap = 0;
+        trip = Math.abs(y1 - y0) < 2 ? undefined : { y0, y1, x0: shown, x1: barAt(y1) };
+        redraw();
+      });
+      // Scrolling by hand cuts a trip short.
+      for (const type of ["wheel", "touchmove"]) addEventListener(type, endTrip, { passive: true });
+      // So does anything else that stops it. A second click also ends the first scroll, but then the page keeps moving.
+      addEventListener("scrollend", () => {
+        const y = scrollY;
+        setTimeout(() => scrollY === y && endTrip(), 100);
+      });
+      nav.addEventListener("pointerover", (e) => {
+        if (e.pointerType !== "touch") hovered = e.target.closest("a") ?? hovered;
+        redraw();
+      });
+      nav.addEventListener("pointerleave", () => {
+        hovered = undefined;
+        redraw();
+      });
+      nav.addEventListener("focusin", (e) => {
+        focused = e.target.matches(":focus-visible") ? e.target : undefined;
+        redraw();
+      });
+      nav.addEventListener("focusout", () => {
+        focused = undefined;
+        redraw();
+      });
+      function update() {
+        heading.classList.toggle("small", scrollY >= up);
+        if (!window.ScrollTimeline) {
+          for (const a of shrinking) a.currentTime = 1000 * Math.min(Math.max(scrollY / up, 0), 1);
+        }
+        redraw();
+      }
+      addEventListener("scroll", update, { passive: true });
+      function measureAll() {
+        measure();
+        measureSections();
         update();
       }
-      nav.addEventListener("pointerover", (e) => {
-        if (e.pointerType !== "touch") point(e.target.closest("a") ?? pointed);
-      });
-      nav.addEventListener("pointerleave", () => point());
-      nav.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && point(e.target));
-      nav.addEventListener("focusout", () => point());
-      addEventListener("scroll", update, { passive: true });
-      addEventListener("resize", () => {
-        measure();
-        update();
-      });
-      measure();
-      update();
+      addEventListener("resize", measureAll);
+      measureAll();
       document.fonts.ready.then(() => {
-        measure();
-        update();
-        requestAnimationFrame(() => {
-          document.documentElement.classList.add("loaded");
-        });
+        measureAll();
+        requestAnimationFrame(() => document.documentElement.classList.add("loaded"));
       });
     </script>
   </body>
