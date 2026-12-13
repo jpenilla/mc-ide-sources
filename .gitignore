@@ -9,3 +9,7 @@ bin/
 *.class
 .cache/
 logs/
+.eclipse/
+.vscode/
+*.launch
+runs/

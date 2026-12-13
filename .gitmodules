@@ -1,0 +1,3 @@
+[submodule "plugins/sources/fabric-loom"]
+	path = plugins/sources/fabric-loom
+	url = https://github.com/FabricMC/fabric-loom
