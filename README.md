@@ -18,7 +18,7 @@ To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and
 
 ## Prototypes
 
-`prototypes` has three builds that use real Minecraft, downloaded from Mojang when you build. `files` depends on the jars directly, `variants` offers them as outputs of the mod's own project, and `lookup` prepares them as a normal library when Gradle looks it up. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
+`prototypes` has three builds that use real Minecraft, downloaded from Mojang when you build. `module` downloads Mojang's jar as a normal library and lets artifact transforms do the rest, `variants` offers the jars as outputs of the mod's own project, and `file` depends on them directly. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
 
 `tools/check-prototypes.sh` checks them in both IDEs, and needs `JAVA_HOME` set to a JDK 25 too.
 

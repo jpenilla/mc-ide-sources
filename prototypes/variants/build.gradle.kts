@@ -1,4 +1,4 @@
-// Prototype B: the project offers the jars as "library" and "sources" variants, and depends on itself.
+// Project dependency: the project offers the jars as "library" and "sources" variants, and depends on itself.
 // Parts marked WORKAROUND can go once the IDEs support this. No plugin does this yet.
 import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.plugins.ide.eclipse.model.Classpath

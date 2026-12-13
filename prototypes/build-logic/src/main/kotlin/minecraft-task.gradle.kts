@@ -1,4 +1,4 @@
-// For A and B: one task, setupMinecraft, that builds Minecraft's jars.
+// For `variants` and `file`: one task, setupMinecraft, that builds Minecraft's jars.
 plugins { java; eclipse }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)

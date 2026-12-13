@@ -9,7 +9,7 @@ import org.gradle.work.DisableCachingByDefault
 import javax.inject.Inject
 
 /**
- * The one task A and B use. It copies the engine's results into the project, because two tasks can't safely share
+ * The one task `variants` and `file` use. It copies the engine's results into the project, because two tasks can't safely share
  * an output file.
  */
 @DisableCachingByDefault(because = "The engine has its own cache")
@@ -22,7 +22,7 @@ abstract class SetupMinecraft : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
 
     @TaskAction fun run() {
-        val result = MinecraftEngine(exec, minecraft).build(merged.isPresent)
+        val result = MinecraftEngine(exec, minecraft).prepare()
         result.classes.copyTo(classes.get().asFile, overwrite = true)
         result.sources.copyTo(sources.get().asFile, overwrite = true)
         if (merged.isPresent) result.merged.copyTo(merged.get().asFile, overwrite = true)
