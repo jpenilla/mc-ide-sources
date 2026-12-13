@@ -23,10 +23,13 @@ import kotlin.reflect.KClass
  * Gives a module a sources variant that a transform makes from [fromFile]. What triggers the transform is either:
  *  - a custom attribute, with [customTrigger]. This is the ideal way, but the IDEs don't ask for it yet.
  *  - the bundling attribute, with [bundlingTrigger]. This is a trick: IntelliJ always asks for bundling=external.
+ *
+ * If the project also uses [patchLibraries], set [marksPatched] so one transform covers both attributes.
+ * Otherwise the sources would be patched twice once the IDEs ask for the custom attribute too.
  */
-fun Project.transformSources(module: String, fromFile: String, transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<*>) {
+fun Project.transformSources(module: String, fromFile: String, transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<*>, marksPatched: Boolean = false) {
     dependencies.components.withModule(module.substringBeforeLast(":"), UntransformedSources::class.java) { params(fromFile) }
-    register(transform, trigger)
+    register(transform, trigger, marksPatched)
 }
 
 class Trigger<T : Any>(val attribute: Attribute<T>, val before: T, val after: T)
@@ -40,7 +43,7 @@ fun Project.customTrigger(): Trigger<*> {
     return Trigger(generated, false, true)
 }
 
-private fun <T : Any> Project.register(transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<T>) = dependencies {
+private fun <T : Any> Project.register(transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<T>, marksPatched: Boolean) = dependencies {
     attributesSchema.attribute(trigger.attribute)
     // Jars that don't say are untransformed.
     artifactTypes.maybeCreate("jar").attributes.attribute(trigger.attribute, trigger.before)
@@ -48,6 +51,10 @@ private fun <T : Any> Project.register(transform: KClass<out TransformAction<Tra
         val docs = objects.named<Category>(Category.DOCUMENTATION)
         from.attribute(trigger.attribute, trigger.before).attribute(Category.CATEGORY_ATTRIBUTE, docs)
         to.attribute(trigger.attribute, trigger.after).attribute(Category.CATEGORY_ATTRIBUTE, docs)
+        if (marksPatched) {
+            from.attribute(patched, false)
+            to.attribute(patched, true)
+        }
     }
     // That also affects normal jars, so this passes them through unchanged.
     registerTransform(PassThrough::class) {

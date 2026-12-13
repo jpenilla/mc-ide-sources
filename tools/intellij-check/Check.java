@@ -68,7 +68,9 @@ public class Check implements ApplicationStarter {
             var sameJar = Class.forName("com.intellij.codeInsight.daemon.impl.AttachSourcesNotificationProvider")
                 .getDeclaredMethod("sourceFileIsInSameJar", VirtualFile.class);
             sameJar.setAccessible(true);
-            return (boolean) sameJar.invoke(null, method.getContainingFile().getVirtualFile()) ? "one click" : "no sources";
+            VirtualFile classFile = method.getContainingFile().getVirtualFile();
+            String result = (boolean) sameJar.invoke(null, classFile) ? "one click" : "no sources";
+            return classFile.getPath().contains("-transformed.jar!") ? result + " (transformed)" : result;
         }
         return "call not found";
     }
