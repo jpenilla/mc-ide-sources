@@ -1,10 +1,10 @@
 package mod;
 
-import fake.moduletransformgenerated.Minecraft;
+import fake.modulegenerated.Minecraft;
 
 public class Main {
     public static void main(String[] args) {
         // Go to hello(). If you see SOURCES_ATTACHED there, the sources are attached.
-        System.out.println(Minecraft.hello("module-transform-generated"));
+        System.out.println(Minecraft.hello("module-generated"));
     }
 }

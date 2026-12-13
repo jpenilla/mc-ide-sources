@@ -1,42 +1,59 @@
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ArtifactCollection
 import org.gradle.api.artifacts.CacheableRule
 import org.gradle.api.artifacts.ComponentMetadataContext
 import org.gradle.api.artifacts.ComponentMetadataRule
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.transform.*
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.*
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.*
+import org.gradle.plugins.ide.eclipse.model.Classpath
+import org.gradle.plugins.ide.eclipse.model.EclipseModel
+import org.gradle.plugins.ide.eclipse.model.Library
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import kotlin.reflect.KClass
 
 /**
- * Makes IntelliJ's own sources request run a transform. IntelliJ always asks for bundling=external, so:
- *  1. a rule gives the module a sources variant, made from [fromFile], that doesn't say what its bundling is
- *  2. jars that don't say get bundling=untransformed
- *  3. the transform turns untransformed sources into external ones
+ * Gives a module a sources variant that a transform makes from [fromFile]. What triggers the transform is either:
+ *  - a custom attribute, with [customTrigger]. This is the ideal way, but the IDEs don't ask for it yet.
+ *  - the bundling attribute, with [bundlingTrigger]. This is a trick: IntelliJ always asks for bundling=external.
  */
-fun Project.transformSources(module: String, fromFile: String, transform: KClass<out TransformAction<TransformParameters.None>>) {
-    val bundling = Bundling.BUNDLING_ATTRIBUTE
-    val untransformed = objects.named<Bundling>("untransformed")
-    val external = objects.named<Bundling>(Bundling.EXTERNAL)
-    dependencies {
-        components.withModule(module.substringBeforeLast(":"), UntransformedSources::class.java) { params(fromFile) }
-        artifactTypes.maybeCreate("jar").attributes.attribute(bundling, untransformed)
-        registerTransform(transform) {
-            val docs = objects.named<Category>(Category.DOCUMENTATION)
-            from.attribute(bundling, untransformed).attribute(Category.CATEGORY_ATTRIBUTE, docs)
-            to.attribute(bundling, external).attribute(Category.CATEGORY_ATTRIBUTE, docs)
-        }
-        // Step 2 also affects the normal jars of POM-only modules. This passes them through unchanged.
-        registerTransform(PassThrough::class) {
-            val library = objects.named<Category>(Category.LIBRARY)
-            from.attribute(bundling, untransformed).attribute(Category.CATEGORY_ATTRIBUTE, library)
-            to.attribute(bundling, external).attribute(Category.CATEGORY_ATTRIBUTE, library)
-        }
+fun Project.transformSources(module: String, fromFile: String, transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<*>) {
+    dependencies.components.withModule(module.substringBeforeLast(":"), UntransformedSources::class.java) { params(fromFile) }
+    register(transform, trigger)
+}
+
+class Trigger<T : Any>(val attribute: Attribute<T>, val before: T, val after: T)
+
+fun Project.bundlingTrigger() =
+    Trigger(Bundling.BUNDLING_ATTRIBUTE, objects.named<Bundling>("untransformed"), objects.named<Bundling>(Bundling.EXTERNAL))
+
+fun Project.customTrigger(): Trigger<*> {
+    val generated = Attribute.of("lab.generated", Boolean::class.javaObjectType)
+    configurations.named { it.endsWith("Classpath") }.configureEach { attributes.attribute(generated, true) }
+    return Trigger(generated, false, true)
+}
+
+private fun <T : Any> Project.register(transform: KClass<out TransformAction<TransformParameters.None>>, trigger: Trigger<T>) = dependencies {
+    attributesSchema.attribute(trigger.attribute)
+    // Jars that don't say are untransformed.
+    artifactTypes.maybeCreate("jar").attributes.attribute(trigger.attribute, trigger.before)
+    registerTransform(transform) {
+        val docs = objects.named<Category>(Category.DOCUMENTATION)
+        from.attribute(trigger.attribute, trigger.before).attribute(Category.CATEGORY_ATTRIBUTE, docs)
+        to.attribute(trigger.attribute, trigger.after).attribute(Category.CATEGORY_ATTRIBUTE, docs)
+    }
+    // That also affects normal jars, so this passes them through unchanged.
+    registerTransform(PassThrough::class) {
+        val library = objects.named<Category>(Category.LIBRARY)
+        from.attribute(trigger.attribute, trigger.before).attribute(Category.CATEGORY_ATTRIBUTE, library)
+        to.attribute(trigger.attribute, trigger.after).attribute(Category.CATEGORY_ATTRIBUTE, library)
     }
 }
 
@@ -81,15 +98,31 @@ abstract class GenerateSources : TransformAction<TransformParameters.None> {
     }
 }
 
-/** The same request IntelliJ makes for sources. */
-fun Project.requestSources() = configurations["compileClasspath"].incoming.artifactView {
-    withVariantReselection()
-    lenient(true)
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-        attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
-        attribute(org.gradle.api.artifacts.type.ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+/** Asks for sources the way the IDEs should: the configuration's own attributes, with the usual sources ones on top. */
+fun Project.requestSources(): ArtifactCollection {
+    val classpath = configurations["compileClasspath"]
+    return classpath.incoming.artifactView {
+        withVariantReselection()
+        lenient(true)
+        attributes {
+            @Suppress("UNCHECKED_CAST")
+            for (key in classpath.attributes.keySet()) attribute(key as Attribute<Any>, classpath.attributes.getAttribute(key)!!)
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
+            attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        }
+    }.artifacts
+}
+
+/** Attaches the sources in Eclipse, whose own lookup never runs transforms. */
+fun Project.attachSourcesInEclipse() = extensions.getByType<EclipseModel>().classpath.file.whenMerged {
+    this as Classpath
+    for (sources in requestSources()) {
+        val id = sources.id.componentIdentifier as ModuleComponentIdentifier
+        entries.filterIsInstance<Library>()
+            .filter { it.moduleVersion?.group == id.group && it.moduleVersion?.name == id.module }
+            .forEach { it.sourcePath = fileReference(sources.file) }
     }
-}.artifacts
+}

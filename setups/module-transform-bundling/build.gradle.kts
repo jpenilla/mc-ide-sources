@@ -1,4 +1,4 @@
-// The same as module-transform, but the sources transform is set up so that IntelliJ's own request triggers it.
+// The same as module-transform, but bundling triggers the sources transform, because IntelliJ already asks for that.
 // Attached sources should also end with a TRANSFORMED comment.
 plugins { java; eclipse }
 
@@ -12,7 +12,7 @@ dependencies {
         to.attribute(patched, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
     }
     val module = installFakeModule(ModuleFile.NONE)
-    transformSources(module, "fake-${fakePackage(name)}-1-sources.jar", PatchJar::class)
+    transformSources(module, "fake-${fakePackage(name)}-1-sources.jar", PatchJar::class, bundlingTrigger())
     implementation(module)
 }
 configurations.named { it.endsWith("Classpath") }.configureEach { attributes.attribute(patched, true) }
