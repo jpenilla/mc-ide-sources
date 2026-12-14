@@ -598,6 +598,9 @@
       .score col:nth-child(4) {
         width: 33%;
       }
+      .needs + p {
+        margin-top: 8px;
+      }
       .needs li {
         display: list-item;
         list-style: disc;
@@ -679,8 +682,8 @@
             </p>
             <p>
               <a href="#picks">What to pick</a>: long term, the jar the project offers to itself. It
-              needs one fix in IntelliJ and one in Gradle. We tested the IntelliJ one with a patch.
-              Today, plain files get the same result with less to add.
+              needs one fix in IntelliJ and one in Gradle. We tested both with patches. Today, plain
+              files get the same result with less to add.
             </p>
           </dd>
         </div>
@@ -1197,7 +1200,7 @@
               <b class="s c"><i></i>One click</b>
               <div class="or">
                 <b class="s y"><i></i>Sources</b
-                ><small>In an IntelliJ <a href="#patched">with IDEA-379056 fixed</a>.</small>
+                ><small><a href="#patched">With IDEA-379056 fixed</a>.</small>
               </div>
             </td>
             <td class="half" data-l="Eclipse">
@@ -1254,38 +1257,55 @@
       </table>
       <dl class="facts">
         <div id="patched">
-          <dt>With IDEA-379056 fixed</dt>
+          <dt>With the issues fixed</dt>
           <dd>
             <p>
-              “Until” is a claim about the future, so we tested the one the long-term pick rests on.
-              We applied
-              <a
-                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/intellij-patch/IDEA-379056.patch"
-                >a fix for IDEA-379056</a
+              “Until” is a claim about the future, so we tested it, with rough patches for
+              <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/tools/intellij-patch"
+                >IntelliJ 2026.3.0.1</a
               >
-              to a copy of IntelliJ 2026.3.0.1: about 30 lines in three files. With it, Project
-              dependency shows <b class="s y"><i></i>Sources</b> on a first open, with no merged jar
-              and no click. That’s with fake jars (<a
+              and
+              <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/tools/gradle-patch"
+                >Gradle 9.9.4</a
+              >:
+            </p>
+            <ul class="needs">
+              <li>
+                <b>IDEA-379056:</b> Project dependency gets its sources in IntelliJ on a first open,
+                with no merged jar and no click.
+              </li>
+              <li><b>gradle#40282:</b> it gets them in Eclipse too, with no classpath hook.</li>
+              <li>
+                <b>IDEA-254862:</b> in IntelliJ, a transform on a module changes the sources too,
+                with no bundling trick (<a
+                  href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-transform"
+                  ><code>module-transform</code></a
+                >). It doesn’t help a project with an Ivy repository.
+              </li>
+              <li>
+                <b>gradle#40285 and buildship#1038:</b> Eclipse’s sync tasks run before the lookup,
+                and in included builds.
+              </li>
+            </ul>
+            <p>
+              The first two were tested with fake jars (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-synced"
                 ><code>variants-self-synced</code></a
-              >) and with real Minecraft (the
+              >) and real Minecraft (the
               <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/variants"
                 ><code>variants</code></a
               >
-              prototype). A separate project’s jar gets its sources too (<a
-                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-other"
-                ><code>variants-other</code></a
-              >).
+              prototype).
               <a
                 href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-patched-intellij.sh"
                 ><code>check-patched-intellij.sh</code></a
               >
-              repeats it.
-            </p>
-            <p>
-              For Eclipse,
-              <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> asks Gradle
-              to do what the classpath hook does today, so the result there is already known.
+              and
+              <a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-patched-gradle.sh"
+                ><code>check-patched-gradle.sh</code></a
+              >
+              repeat it, and <a href="#testing">Testing</a> has every setup.
             </p>
           </dd>
         </div>
@@ -1316,8 +1336,9 @@
               jar in IntelliJ, and the classpath hook in Eclipse. Each can be deleted when its issue
               is fixed, and nothing else about the plugin changes:
               <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a> for
-              IntelliJ, which we <a href="#patched">tested with a patch</a>, and
+              IntelliJ, and
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> for Eclipse.
+              We <a href="#patched">tested both with patches</a>.
             </p>
           </dd>
         </div>
@@ -1378,8 +1399,8 @@
         <div>
           <dt>VS Code</dt>
           <dd>
-            Its default import has <a href="#vscode">its own gaps</a>, so it isn’t a reason for or
-            against any approach.
+            Use Eclipse’s import there, which is <a href="#vscode">one setting</a>. Then the same
+            applies as in Eclipse.
           </dd>
         </div>
       </dl>
@@ -1642,9 +1663,10 @@
           <dd>
             Gradle’s <code>idea</code> plugin has hooks named like <a href="#hook">Eclipse’s</a>,
             but they only change the files that the <code>idea</code> task writes, and IntelliJ’s
-            import never reads those. JetBrains said so in 2016 in
-            <a href="https://youtrack.jetbrains.com/issue/IDEA-127013">IDEA-127013</a>, and pointed
-            to IntelliJ plugins instead. Gradle deprecated that task and its hooks in 9.6 (<a
+            import never reads those.
+            <a href="https://youtrack.jetbrains.com/issue/IDEA-127013">IDEA-127013</a> asked for
+            that. JetBrains declined in 2016, and pointed to IntelliJ plugins instead. Gradle
+            deprecated that task and its hooks in 9.6 (<a
               href="https://github.com/gradle/gradle/pull/37636"
               >gradle#37636</a
             >), and <a href="https://github.com/gradle/gradle/pull/37793">gradle#37793</a> removes
@@ -1652,8 +1674,10 @@
             <a
               href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L79-L81"
               >notes the same gap</a
-            >. We found no request to Gradle or JetBrains for such a hook, and it wouldn’t be needed
-            if the issues above were fixed.
+            >. JetBrains’
+            <a href="https://github.com/JetBrains/gradle-idea-ext-plugin/wiki">gradle-idea-ext</a>
+            plugin can edit IntelliJ’s project files after a sync, “only as your last resort”. None
+            of this would be needed if the issues above were fixed.
           </dd>
         </div>
         <div>
@@ -1869,32 +1893,17 @@
         <div id="vscode">
           <dt>VS Code</dt>
           <dd>
-            <p>
-              VS Code uses the same language server, but its Gradle extension replaces the import
-              with
-              <a
-                href="https://github.com/microsoft/build-server-for-gradle/blob/525d8bf69732fb3df1d2377635c04e79f62742bf/plugin/src/main/java/com/microsoft/java/bs/gradle/plugin/dependency/DependencyCollector.java"
-                >Microsoft’s build server</a
-              >
-              by default. Setting <code>java.gradle.buildServer.enabled</code> to
-              <code>off</code> goes back to Eclipse’s import.
-            </p>
-            <p>
-              With that import (<a
-                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-vscode.sh"
-                ><code>check-vscode.sh</code></a
-              >, with version 3.19.0 of the extension), Finished module and Filled module get their
-              sources. The other three show code that VS Code decompiled itself. It only looks for
-              sources of modules, by file name, so transforms never run on them, and it doesn’t
-              apply the classpath hook. One merged jar works.
-            </p>
-            <p>
-              It builds the project with Gradle, so tasks that Gradle knows about run, but sync
-              tasks don’t. The first time you open a project, that can be too late: in three runs,
-              Minecraft was missing in some of the setups where a task makes the jar, and not the
-              same ones each time. Opening the project again fixed all of them except
-              <code>module-by-task</code>.
-            </p>
+            VS Code uses the same language server, but by default its Gradle extension imports
+            projects with
+            <a href="https://github.com/microsoft/build-server-for-gradle"
+              >Microsoft’s build server</a
+            >
+            instead. That one only finds sources of modules, and can miss a jar that a task makes
+            the first time you open a project (<a
+              href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-vscode.sh"
+              ><code>check-vscode.sh</code></a
+            >). Set <code>java.gradle.buildServer.enabled</code> to <code>off</code> to get
+            Eclipse’s import.
           </dd>
         </div>
       </dl>
@@ -1999,9 +2008,9 @@
           <dd>
             The sources attach as they do without a transform, with the same workarounds. With a
             project’s outputs, IntelliJ gets the transformed classes and still no sources. With
-            <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, so
-            <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> matters here
-            too (<a
+            <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, and the right
+            ones once <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> is
+            fixed too (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-transform"
               >variants-self-transform</a
             >). With a local file, the sources jar isn’t a dependency, so no transform touches it.
@@ -2465,9 +2474,9 @@
         </tbody>
       </table>
       <p class="note t">
-        The results match <a href="#results">What each one gets today</a>. In an IntelliJ
-        <a href="#patched">with IDEA-379056 fixed</a>, Project dependency shows its sources with no
-        merged jar and no click.
+        The results match <a href="#results">What each one gets today</a>.
+        <a href="#patched">With the issues fixed</a>, Project dependency needs neither the merged
+        jar nor the hook, and no click.
       </p>
       <h3 id="mods">Mods that use other mods</h3>
       <dl class="facts">
@@ -2915,8 +2924,7 @@
                 href="https://youtrack.jetbrains.com/issue/IDEA-379056#focus=Comments-27-14797312.0-0"
                 >Our comment</a
               >
-              adds a project’s own outputs. The <a href="#patched">patch we tested</a> isn’t posted
-              there.
+              adds a project’s own outputs.
             </td>
           </tr>
           <tr>
@@ -2950,10 +2958,13 @@
               >
               landed in Sep 2026. Marked Fixed in Oct 2026 and reopened a week later, with no reason
               given. Both fixes are still in the code. What’s left is transforms triggered by a
-              custom attribute (<a
+              custom attribute.
+              <a
                 href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
-                >our comment</a
-              >).
+                >Our comment</a
+              >
+              suggests asking with the classpath’s attributes. That works, but IntelliJ also has to
+              ask again without them, as some transforms can’t handle a sources jar.
             </td>
           </tr>
           <tr>
@@ -3211,8 +3222,9 @@
                 >Gradle’s forum</a
               >
               and in a comment on
-              <a href="https://github.com/gradle/gradle/issues/38881">gradle#38881</a>, but never as
-              an issue.
+              <a href="https://github.com/gradle/gradle/issues/38881">gradle#38881</a>. The nearest
+              issue is <a href="https://github.com/gradle/gradle/issues/1400">gradle#1400</a>, open
+              since 2017, for custom kinds of repositories.
             </td>
           </tr>
           <tr>
@@ -3220,16 +3232,10 @@
             <td data-l="What it would change">Local file would need no IDE-specific code.</td>
             <td data-l="Status">
               Gradle’s answer to this need already exists: a project’s variants, which is Project
-              dependency.
+              dependency. <a href="https://github.com/gradle/gradle/issues/13044">gradle#13044</a>,
+              from another Minecraft tool with a merged jar, asked for attributes on files in 2020.
+              It was closed as not planned.
             </td>
-          </tr>
-          <tr>
-            <th scope="row">VS Code’s import</th>
-            <td data-l="What it would change">
-              Project dependency, Local file and Transformed module would get sources in
-              <a href="#vscode">VS Code’s default import</a>.
-            </td>
-            <td data-l="Status">Not reported to Microsoft.</td>
           </tr>
         </tbody>
       </table>
@@ -3243,9 +3249,9 @@
         9.9.4, with no window open, once fresh and once with the jars already there, and the IDE was
         asked where it goes for a method of the jar. If the results differed, the first is the fresh
         one. “One click” means IntelliJ’s own check for offering Attach Sources passed.
-        <b>Patched</b> is IntelliJ <a href="#patched">with IDEA-379056 fixed</a>, where that changes
-        the result. In the module-generated setups, the transform only stands in for a decompiler
-        and finishes instantly. A real one would make the first sync slower.
+        <b>Patched</b> is with <a href="#patched">all the fixes we tested</a>, where they change the
+        result. In the module-generated setups, the transform only stands in for a decompiler and
+        finishes instantly. A real one would make the first sync slower.
       </p>
       <dl class="facts">
         <div>
@@ -3269,7 +3275,12 @@
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-patched-intellij.sh"
               ><code>check-patched-intellij.sh</code></a
             >
-            patches a copy of IntelliJ and runs the setups or the prototypes in it.
+            and
+            <a
+              href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-patched-gradle.sh"
+              ><code>check-patched-gradle.sh</code></a
+            >
+            do it with a patched copy of IntelliJ or Gradle.
             <a href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-included.sh"
               ><code>check-included.sh</code></a
             >
@@ -3376,7 +3387,9 @@
             </th>
             <td data-l="What it is">module-filled without the empty jars</td>
             <td class="half" data-l="IntelliJ">Sources</td>
-            <td class="half" data-l="Eclipse">Minecraft missing. Once built, sources.</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing. Once built, sources. <b>Patched:</b> sources.
+            </td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>Project dependency</b></td>
@@ -3391,7 +3404,9 @@
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, no sources. <b>Patched:</b> once built, sources.
             </td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> once built, sources.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3405,7 +3420,9 @@
               sources. What’s left once IDEA-379056 and gradle#40282 are fixed.
             </td>
             <td class="half" data-l="IntelliJ">No sources. <b>Patched:</b> sources.</td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> sources.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3419,7 +3436,7 @@
               variants-self, with the tasks added to the sync in both IDEs, a merged jar during an
               IntelliJ sync and an Eclipse classpath hook.
             </td>
-            <td class="half" data-l="IntelliJ">One click</td>
+            <td class="half" data-l="IntelliJ">One click. <b>Patched:</b> once built, sources.</td>
             <td class="half" data-l="Eclipse">Sources</td>
           </tr>
           <tr>
@@ -3432,9 +3449,11 @@
             <td data-l="What it is">variants-self, with a transform on the jars</td>
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, transformed classes, no sources. <b>Patched:</b> once
-              built, untransformed sources.
+              built, transformed sources.
             </td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> once built, transformed sources.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3448,7 +3467,9 @@
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, no sources. <b>Patched:</b> once built, sources.
             </td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> once built, sources.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3461,7 +3482,7 @@
               variants-other, with the same workarounds. The hook asks Gradle for the jar and its
               sources.
             </td>
-            <td class="half" data-l="IntelliJ">One click</td>
+            <td class="half" data-l="IntelliJ">One click. <b>Patched:</b> once built, sources.</td>
             <td class="half" data-l="Eclipse">Sources</td>
           </tr>
           <tr>
@@ -3474,9 +3495,11 @@
             <td data-l="What it is">variants-other, with a transform on the jars</td>
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, transformed classes, no sources. <b>Patched:</b> once
-              built, untransformed sources.
+              built, transformed sources.
             </td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> once built, transformed sources.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3491,7 +3514,9 @@
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, the wrong classes: both get the untransformed jar.
             </td>
-            <td class="half" data-l="Eclipse">Minecraft missing, even once built</td>
+            <td class="half" data-l="Eclipse">
+              Minecraft missing, even once built. <b>Patched:</b> once built, transformed sources.
+            </td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>Local file</b></td>
@@ -3628,7 +3653,9 @@
               >
             </th>
             <td data-l="What it is">Changes existing sources, the normal way</td>
-            <td class="half" data-l="IntelliJ">Untransformed sources</td>
+            <td class="half" data-l="IntelliJ">
+              Untransformed sources. <b>Patched:</b> transformed sources.
+            </td>
             <td class="half" data-l="Eclipse">Untransformed sources</td>
           </tr>
           <tr>
@@ -3661,7 +3688,9 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">Untransformed sources</td>
+            <td class="half" data-l="IntelliJ">
+              Untransformed sources. <b>Patched:</b> transformed sources.
+            </td>
             <td class="half" data-l="Eclipse">Transformed sources</td>
           </tr>
           <tr>
@@ -3705,7 +3734,7 @@
               2020 that it was only used for running, but that didn’t happen here (<a
                 href="https://youtrack.jetbrains.com/issue/IDEA-258432#focus=Comments-27-14797340.0-0"
                 >our comment</a
-              >).
+              >). <b>Patched:</b> transformed sources.
             </td>
             <td class="half" data-l="Eclipse">
               Untransformed sources. Only one of the two jars is listed.
@@ -3723,7 +3752,8 @@
             </td>
             <td class="half" data-l="IntelliJ">Transformed sources</td>
             <td class="half" data-l="Eclipse">
-              Minecraft missing. Once built, transformed sources.
+              Minecraft missing. Once built, transformed sources. <b>Patched:</b> transformed
+              sources.
             </td>
           </tr>
           <tr>
@@ -3735,7 +3765,9 @@
             <td data-l="What it is">
               Remapping mods, the normal way. Two libraries with made-up names.
             </td>
-            <td class="half" data-l="IntelliJ">Remapped classes, no sources</td>
+            <td class="half" data-l="IntelliJ">
+              Remapped classes, no sources. <b>Patched:</b> remapped sources.
+            </td>
             <td class="half" data-l="Eclipse">Sources with the old names</td>
           </tr>
           <tr>
@@ -3758,7 +3790,7 @@
               >
             </th>
             <td data-l="What it is">Generates sources from the classes jar, the normal way</td>
-            <td class="half" data-l="IntelliJ">No sources</td>
+            <td class="half" data-l="IntelliJ">No sources. <b>Patched:</b> generated sources.</td>
             <td class="half" data-l="Eclipse">No sources</td>
           </tr>
           <tr>
@@ -3780,7 +3812,7 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">No sources</td>
+            <td class="half" data-l="IntelliJ">No sources. <b>Patched:</b> generated sources.</td>
             <td class="half" data-l="Eclipse">Generated sources</td>
           </tr>
           <tr>
