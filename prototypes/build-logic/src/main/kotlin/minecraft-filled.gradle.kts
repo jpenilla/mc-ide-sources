@@ -1,5 +1,4 @@
 // For `filled`: a local repository whose jars are filled by a task. Like NeoGradle.
-import org.gradle.internal.DefaultTaskExecutionRequest
 
 plugins { id("minecraft-task") }
 
@@ -23,8 +22,5 @@ repositories.exclusiveContent {
 }
 
 // Neither IDE runs the tasks by itself.
-if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
-    val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftClasses", "$path:minecraftSources")))
-}
+runOnIntelliJSync("minecraftClasses", "minecraftSources")
 eclipse.synchronizationTasks("minecraftClasses", "minecraftSources")

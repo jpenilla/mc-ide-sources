@@ -1,8 +1,6 @@
 import org.gradle.api.Project
 import org.gradle.api.tasks.bundling.Jar
-import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.kotlin.dsl.*
-import org.gradle.plugins.ide.eclipse.model.EclipseModel
 import java.util.zip.ZipOutputStream
 
 /**
@@ -29,13 +27,4 @@ fun Project.addFilledModule(placeholders: Boolean = true) {
         "implementation"(project.files().builtBy(jar, sources))
     }
     runOnSync("fakeJar", "fakeSourcesJar")
-}
-
-/** Runs these tasks when either IDE syncs. */
-fun Project.runOnSync(vararg names: String) {
-    if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
-        val start = gradle.startParameter
-        start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(names.map { "$path:$it" }))
-    }
-    extensions.getByType<EclipseModel>().synchronizationTasks(*names)
 }

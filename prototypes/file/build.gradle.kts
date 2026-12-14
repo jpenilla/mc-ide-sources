@@ -1,5 +1,4 @@
 // Local file: the mod depends directly on the jar files. Like ModDevGradle.
-import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 
@@ -14,10 +13,7 @@ val merged = tasks.named<MinecraftJar>("minecraftMerged").flatMap { it.jar }
 // IntelliJ can't be told where a file's sources are, so it gets classes and sources in one jar.
 dependencies { "minecraft"(if (intelliJSync) files(merged) else files(jar)) }
 
-if (intelliJSync) {
-    val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMerged")))
-}
+runOnIntelliJSync("minecraftMerged")
 
 // Eclipse can be told, with this hook.
 eclipse {

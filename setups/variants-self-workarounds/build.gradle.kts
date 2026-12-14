@@ -1,5 +1,4 @@
 // The same as variants-self, with what a plugin would add so it works in both IDEs today.
-import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 
@@ -15,9 +14,9 @@ if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
         outgoing.artifacts.clear()
         outgoing.artifact(tasks.named("fakeMergedJar"))
     }
-    val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:fakeMergedJar")))
 }
+// Neither IDE builds the jars by itself. Eclipse has a setting for that. IntelliJ doesn't.
+runOnIntelliJSync("fakeMergedJar")
 
 // Gradle leaves a project's own jars out of Eclipse's list for now, so add them.
 val jar = tasks.named<Jar>("fakeJar").flatMap { it.archiveFile }
