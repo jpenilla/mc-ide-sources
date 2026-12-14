@@ -839,8 +839,9 @@
         what’s missing in Eclipse is mostly Gradle’s to fix. The table shows what you see if a
         plugin adds nothing. The first three rows go by kind, once the jar exists. The last two go
         on top of a kind: a task that makes the jar, until it has run, and a transform that changes
-        it. Each gap has a workaround that plugins use today, and most have an issue that would
-        close it. <a href="#gaps">In the way</a> has the details.
+        it. Each gap has a workaround that plugins use today. “Fix” names an issue that would close
+        the gap. Where there is none, a workaround stays. <a href="#gaps">In the way</a> has the
+        details.
       </p>
       <table class="map">
         <colgroup>
@@ -890,24 +891,26 @@
               <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
               for.
               <small
-                >Today: <a href="#merged">one merged jar</a>, which costs a click. Fix:
-                <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>, a guess
-                by file name.</small
+                >Today: <a href="#merged">one merged jar</a>, which costs a click. No fix, as
+                <a href="#file-gradle">the gap is Gradle’s</a>.
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> would
+                save the click, by a guess from the file name.</small
               >
             </td>
             <td data-l="Eclipse">
               <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
               for.
               <small
-                >Today and later: <a href="#hook">the classpath hook</a> sets them. It’s the
-                intended way.</small
+                >Today: <a href="#hook">the classpath hook</a>, where the plugin sets them itself,
+                with no click. No fix here either, so the hook stays.</small
               >
             </td>
           </tr>
           <tr>
             <th scope="row">
               A jar that a task makes<small
-                >A project or file dependency, or Filled module’s jars.</small
+                >A project or file dependency, or Filled module’s jars. Naming the task is a
+                workaround too: a sync could <a href="#no-way-in">build what it lists</a>.</small
               >
             </th>
             <td data-l="IntelliJ">
@@ -1596,15 +1599,16 @@
         <div id="file-sources">
           <dt>A file dependency</dt>
           <dd>
-            There is nothing to ask Gradle. <code>x-sources.jar</code> just sits next to
-            <code>x.jar</code> (<a
+            There is nothing to ask Gradle, and <a href="#no-hook">no hook</a> for a plugin to tell
+            IntelliJ through. <code>x-sources.jar</code> just sits next to <code>x.jar</code> (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-sibling"
               ><code>file-sibling</code></a
             >). <b>Today:</b> one merged jar. <b>Asked:</b>
             <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>, to attach a
             sources jar found next to the file.
             <a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a>, from a
-            ModDevGradle developer, only asks for one click.
+            ModDevGradle developer, only asks for one click. Neither is a fix:
+            <a href="#file-gradle">the gap is Gradle’s</a>.
           </dd>
         </div>
         <div id="merged">
@@ -1658,8 +1662,7 @@
               >notes the same gap</a
             >. JetBrains’
             <a href="https://github.com/JetBrains/gradle-idea-ext-plugin/wiki">gradle-idea-ext</a>
-            plugin can edit IntelliJ’s project files after a sync, “only as your last resort”. None
-            of this would be needed if the issues above were fixed.
+            plugin can edit IntelliJ’s project files after a sync, “only as your last resort”.
           </dd>
         </div>
         <div>
@@ -1773,9 +1776,10 @@
             The hook sets the sources (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-eclipse-hook"
               ><code>file-eclipse-hook</code></a
-            >). One merged jar works too, as Eclipse finds sources inside a jar by itself. Nobody
-            asks for a fix here, and the hook is the intended way: a Buildship developer suggested
-            it for this in
+            >). That’s the plugin telling Eclipse what <a href="#file-gradle">Gradle can’t</a>, so
+            unlike for a project dependency, the hook stays. It’s exact and needs no click. We found
+            no request for more. One merged jar works too, as Eclipse finds sources inside a jar by
+            itself. A Buildship developer suggested the hook for this in
             <a href="https://github.com/eclipse-buildship/buildship/issues/981">buildship#981</a>.
           </dd>
         </div>
@@ -2912,8 +2916,8 @@
               >
             </th>
             <td data-l="What it would change">
-              File dependency needs no merged jar. The first makes it automatic, the second one
-              click.
+              File dependency needs no merged jar, by a guess from the file name. The first makes it
+              automatic, the second one click.
             </td>
             <td data-l="Status">Open since Sep 2024 and Jun 2024.</td>
           </tr>
@@ -3177,7 +3181,7 @@
             <td data-l="Status">Open since 2022.</td>
           </tr>
           <tr class="g">
-            <td colspan="3"><b>Nobody yet</b> Gaps we found no request for.</td>
+            <td colspan="3"><b>Nobody yet</b> Gaps we found no open request for.</td>
           </tr>
           <tr>
             <th scope="row">A sync that builds what it lists</th>
@@ -3206,8 +3210,10 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">Sources for a file dependency, in Gradle</th>
-            <td data-l="What it would change">File dependency would need no IDE-specific code.</td>
+            <th scope="row" id="file-gradle">Sources for a file dependency, in Gradle</th>
+            <td data-l="What it would change">
+              The real fix for File dependency, which would then need no IDE-specific code.
+            </td>
             <td data-l="Status">
               Gradle’s answer to this need already exists: a project’s variants, which is Project
               dependency. <a href="https://github.com/gradle/gradle/issues/13044">gradle#13044</a>,
