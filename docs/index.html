@@ -586,16 +586,6 @@
       .no {
         font-weight: 600;
       }
-      /* An orange square marks the one "no" of each kind, and each gap. */
-      .no::before,
-      .gap::before {
-        content: "";
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        margin-right: 6px;
-        background: var(--hot);
-      }
       .gap {
         font-weight: 600;
       }
@@ -904,8 +894,9 @@
       <p class="note t">
         IntelliJ runs its own code inside Gradle and reads each classpath itself. Eclipse’s Gradle
         support, Buildship, gets a finished list from Gradle’s <code>eclipse</code> plugin, so
-        what’s missing in Eclipse is mostly Gradle’s to fix. Parts in bold are gaps. Each has a
-        workaround that plugins use today, and most have an issue that would close it.
+        what’s missing in Eclipse is mostly Gradle’s to fix. This is what you see with nothing
+        added. The last row is until the task has run, the others are once the jar exists. Each gap
+        has a workaround that plugins use today, and most have an issue that would close it.
         <a href="#gaps">In the way</a> has the details.
       </p>
       <table class="map">
@@ -924,15 +915,19 @@
         <tbody>
           <tr>
             <th scope="row">A module</th>
-            <td class="half" data-l="IntelliJ">Listed. Sources found.</td>
-            <td class="half" data-l="Eclipse">Listed. Sources found.</td>
+            <td class="half" data-l="IntelliJ">
+              <b class="s y"><i></i>Sources</b>
+            </td>
+            <td class="half" data-l="Eclipse">
+              <b class="s y"><i></i>Sources</b>
+            </td>
           </tr>
           <tr>
             <th scope="row">
               A module that a transform changes<small><a href="#transforms">Transforms</a></small>
             </th>
             <td data-l="IntelliJ">
-              Listed. <b class="gap">Sources from before the transform.</b>
+              <b class="s h"><i></i>Untransformed sources</b>
               <small
                 >Today: <a href="#bundling">the bundling trick</a>. Fix:
                 <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
@@ -940,7 +935,7 @@
               >
             </td>
             <td data-l="Eclipse">
-              Listed. <b class="gap">Sources from before the transform.</b>
+              <b class="s h"><i></i>Untransformed sources</b>
               <small
                 >Today: <a href="#hook">the classpath hook</a>. Fix:
                 <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.</small
@@ -950,14 +945,15 @@
           <tr>
             <th scope="row">A project output</th>
             <td data-l="IntelliJ">
-              Listed. <b class="gap">Sources dropped.</b>
+              <b class="s n"><i></i>No sources</b>The jar is listed, but its sources are dropped.
               <small
                 >Today: <a href="#merged">one merged jar</a>, which costs a click. Fix:
                 <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>.</small
               >
             </td>
             <td data-l="Eclipse">
-              <b class="gap">Left out, with its sources.</b>
+              <b class="s m"><i></i>Minecraft missing</b>The jar is left out, and so are its
+              sources.
               <small
                 >Today: <a href="#hook">the classpath hook</a> adds both. Fix:
                 <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>
@@ -968,7 +964,8 @@
           <tr>
             <th scope="row">A plain file</th>
             <td data-l="IntelliJ">
-              Listed. <b class="gap">No sources.</b>
+              <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
+              for.
               <small
                 >Today: <a href="#merged">one merged jar</a>, which costs a click. Fix:
                 <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>, a guess
@@ -976,7 +973,8 @@
               >
             </td>
             <td data-l="Eclipse">
-              Listed. <b class="gap">No sources.</b>
+              <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
+              for.
               <small
                 >Today and later: <a href="#hook">the classpath hook</a> sets them. It’s the
                 intended way.</small
@@ -986,7 +984,8 @@
           <tr>
             <th scope="row">Made by a task<small>A project output or a plain file.</small></th>
             <td data-l="IntelliJ">
-              <b class="gap">Not built.</b> There is no setting to name a task.
+              <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, and there is no setting
+              to name it.
               <small
                 >Today: <a href="#start-parameter">the start parameter</a>. Fix:
                 <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>
@@ -994,8 +993,8 @@
               >
             </td>
             <td data-l="Eclipse">
-              <b class="gap">Not built</b>, unless the build names the task in Gradle’s
-              <a href="#sync-tasks">sync tasks</a> setting.
+              <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, unless the build names
+              it in Gradle’s <a href="#sync-tasks">sync tasks</a> setting.
             </td>
           </tr>
         </tbody>
