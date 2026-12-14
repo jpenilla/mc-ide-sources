@@ -40,6 +40,8 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 
 `tools/check-click.sh` presses IntelliJ's Attach Sources button, and checks that the sources stay after another sync and a Minecraft update. It needs `xvfb-run` too.
 
+`tools/check-included.sh` puts the setups in another build, as an included build, and lists which tasks each IDE runs.
+
 ## Real plugins
 
 `plugins` has a small project for each real plugin, set up as its docs say. They're separate builds, and the script gives each its own Gradle home, so they can't affect each other.

@@ -1,5 +1,5 @@
-// One local jar holding classes and sources, built on IDE sync.
-// What paperweight-userdev does for IntelliJ, and ModDevGradle for IntelliJ.
+// One local jar holding classes and sources, with its task added to the sync in both IDEs.
+// In IntelliJ, that's what paperweight-userdev and ModDevGradle do.
 import org.gradle.internal.DefaultTaskExecutionRequest
 
 plugins { id("fake-tasks") }
