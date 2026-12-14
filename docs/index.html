@@ -832,10 +832,10 @@
         IntelliJ runs its own code inside Gradle and reads each classpath itself. Eclipse’s Gradle
         support, Buildship, gets a finished list from Gradle’s <code>eclipse</code> plugin, so
         what’s missing in Eclipse is mostly Gradle’s to fix. The table shows what you see if a
-        plugin adds nothing. The first four rows go by kind, once the jar exists. The last is a
-        separate question: any jar that a task makes, until the task has run. Each gap has a
-        workaround that plugins use today, and most have an issue that would close it.
-        <a href="#gaps">In the way</a> has the details.
+        plugin adds nothing. The first three rows go by kind, once the jar exists. The last two go
+        on top of a kind: a task that makes the jar, until it has run, and a transform that changes
+        it. Each gap has a workaround that plugins use today, and most have an issue that would
+        close it. <a href="#gaps">In the way</a> has the details.
       </p>
       <table class="map">
         <colgroup>
@@ -858,26 +858,6 @@
             </td>
             <td class="half" data-l="Eclipse">
               <b class="s y"><i></i>Sources</b>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">
-              A module that a transform changes<small><a href="#transforms">Transforms</a></small>
-            </th>
-            <td data-l="IntelliJ">
-              <b class="s h"><i></i>Untransformed sources</b>
-              <small
-                >Today: <a href="#bundling">the bundling trick</a>. Fix:
-                <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
-                <a href="#sources-transform">Details</a>.</small
-              >
-            </td>
-            <td data-l="Eclipse">
-              <b class="s h"><i></i>Untransformed sources</b>
-              <small
-                >Today: <a href="#hook">the classpath hook</a>. Fix:
-                <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.</small
-              >
             </td>
           </tr>
           <tr>
@@ -921,7 +901,9 @@
           </tr>
           <tr>
             <th scope="row">
-              A jar that a task makes<small>A project output or a plain file.</small>
+              A jar that a task makes<small
+                >A project output, a plain file, or Filled module’s jars.</small
+              >
             </th>
             <td data-l="IntelliJ">
               <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, and there is no setting
@@ -935,6 +917,30 @@
             <td data-l="Eclipse">
               <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, unless the build names
               it in Gradle’s <a href="#sync-tasks">sync tasks</a> setting.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              A jar that a transform changes<small
+                >Of any kind (<a href="#transforms">Transforms</a>). Only a module’s result changes.
+                The other two have <a href="#transform-other">no sources yet</a> to get
+                wrong.</small
+              >
+            </th>
+            <td data-l="IntelliJ">
+              <b class="s h"><i></i>Untransformed sources</b>
+              <small
+                >Today: <a href="#bundling">the bundling trick</a>. Fix:
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
+                <a href="#sources-transform">Details</a>.</small
+              >
+            </td>
+            <td data-l="Eclipse">
+              <b class="s h"><i></i>Untransformed sources</b>
+              <small
+                >Today: <a href="#hook">the classpath hook</a>. Fix:
+                <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.</small
+              >
             </td>
           </tr>
         </tbody>
@@ -951,7 +957,9 @@
       <p class="note t">
         An approach is a kind of jar, plus what the plugin does about that kind’s “no”. A module
         can’t come from a task, so there are three ways to get one anyway. The other two kinds have
-        one approach each, which makes five. Their names are used from here on. Each has a
+        one approach each, which makes five. Their names are used from here on. A
+        <a href="#transforms">transform</a> can go on top of any of them, and approaches can be
+        combined, which <a href="#ideas">combines their limits</a> too. Each has a
         <a href="#prototypes">prototype</a> that uses real Minecraft.
       </p>
       <table class="five">
@@ -1073,9 +1081,8 @@
 
       <h3 id="results">What each one gets today</h3>
       <p class="note t">
-        On a first open, with nothing built, and with the workarounds listed. Each workaround names
-        the issue that would let a plugin delete it. Without one that runs the task, every approach
-        that uses a task shows
+        On a first open, with nothing built, and with the workarounds listed. Without one that runs
+        the task, every approach that uses a task shows
         <b class="s m"><i></i>Minecraft missing</b> until something builds the jars.
         <a href="#testing">Testing</a> has each gap by itself.
       </p>
@@ -1879,8 +1886,8 @@
       <p class="note t">
         Artifact transforms extend variants. Gradle picks a variant by its attributes, and a
         transform makes one that doesn’t exist yet from one that does. So a transform isn’t a fourth
-        kind of jar. It’s a step on top of a module, a project output or a plain file. What differs
-        is how much of the work is left for it:
+        kind of jar. It’s a step on top of any of the three. What differs is how much of the work is
+        left for it:
       </p>
       <dl class="facts">
         <div>
@@ -1970,11 +1977,13 @@
             </p>
           </dd>
         </div>
-        <div>
+        <div id="transform-other">
           <dt>On a project output or a plain file</dt>
           <dd>
-            The sources attach as they do without a transform, with the same workarounds. With a
-            project output, IntelliJ gets the transformed classes and still no sources. With
+            A task already makes these jars, so it can usually make the change too. For a module, a
+            transform is how to do without a task. If one is used anyway, the sources attach as they
+            do without it, with the same workarounds. With a project output, IntelliJ gets the
+            transformed classes and still no sources. With
             <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, so
             <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> matters here
             too (<a
@@ -2007,7 +2016,8 @@
             missing until the next sync (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-filled-transform"
               >module-filled-transform</a
-            >). That’s the <a href="#early-lookup">first sync tasks bug</a>.
+            >). That’s the <a href="#early-lookup">first sync tasks bug</a>. In IntelliJ it works as
+            on any other module.
           </dd>
         </div>
         <div id="remapping">
@@ -2557,7 +2567,8 @@
         module looks up the library and then uses transforms, so it can’t use a file that a task
         makes. With that limit, everything may as well happen at that point, and that’s Finished
         module, which needs no IDE workarounds. What transforms add is that Gradle caches each step
-        itself. If a task already prepares Minecraft, it can do a transform’s work too.
+        itself. A task that already prepares Minecraft can do
+        <a href="#transform-other">a transform’s work</a> too.
       </p>
       <table class="plain">
         <colgroup>
@@ -2904,7 +2915,10 @@
               <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a
               ><small><a href="#transforms">Transforms on sources</a></small>
             </th>
-            <td data-l="What it would change">A transform on a module needs no bundling trick.</td>
+            <td data-l="What it would change">
+              A transform on a module needs no bundling trick. With IDEA-379056 fixed, one on a
+              project output needs this too.
+            </td>
             <td data-l="Status">
               Open since 2020.
               <a
