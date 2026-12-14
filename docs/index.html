@@ -1387,15 +1387,26 @@ dependencies {
           </dd>
         </div>
         <div>
-          <dt>If you need no tasks<small>Finished module</small></dt>
+          <dt>Without a task<small>Finished module or Transformed module</small></dt>
           <dd>
-            It meets the goal in both IDEs today with no workarounds at all. The price is that
-            everything happens before any task runs: it can’t use a file that a task makes, and
-            after a change, compiling has to wait for the sources too (<a href="#speed"
-              >9 seconds, not 5</a
-            >). Transformed module is automatic in both IDEs as well, but needs a workaround in
-            each. Transforms are most useful for smaller steps, like
-            <a href="#remapping">remapping mods</a>.
+            <p>
+              Both meet the goal in both IDEs today, with no click. Neither can use a file that a
+              task makes, because Gradle looks Minecraft up before any task runs. If that’s fine,
+              the choice is between these two:
+            </p>
+            <p>
+              <b>Finished module</b> needs no workarounds at all. But the plugin makes everything at
+              once, so after a change, compiling has to wait for the sources too (<a href="#speed"
+                >9 seconds, not 5</a
+              >), and the plugin needs its own cache.
+            </p>
+            <p>
+              <b>Transformed module</b> only makes what’s asked for, so compiling doesn’t wait for
+              the sources, and Gradle caches each step. But it needs a workaround in each IDE until
+              transforms on sources are fixed, and in IntelliJ it only works from 2026.3 and without
+              an Ivy repository. Transforms can also do just a small step, like
+              <a href="#remapping">remapping mods</a>.
+            </p>
           </dd>
         </div>
         <div>
