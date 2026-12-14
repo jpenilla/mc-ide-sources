@@ -130,6 +130,7 @@
       /* Not equal: the sources don’t match the classes */
       .h i {
         --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 5h10M2 9h10M9.5 2 4.5 12'/%3E%3C/svg%3E");
+        background: var(--hot);
       }
       /* A dash: no sources */
       .n i {
@@ -619,11 +620,11 @@
                 ><span>The sources, after one click on IntelliJ’s Attach Sources.</span>
               </li>
               <li>
-                <b class="s h"><i></i>Untransformed sources</b
-                ><span>Sources from before a change, so they may not match the classes.</span>
+                <b class="s n"><i></i>No sources</b><span>Code the IDE decompiled itself.</span>
               </li>
               <li>
-                <b class="s n"><i></i>No sources</b><span>Code the IDE decompiled itself.</span>
+                <b class="s h"><i></i>Untransformed sources</b
+                ><span>Sources from before a change. What you read may not be what runs.</span>
               </li>
               <li>
                 <b class="s m"><i></i>Minecraft missing</b><span>Errors in your code.</span>
