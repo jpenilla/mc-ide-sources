@@ -985,7 +985,9 @@
         </thead>
         <tbody>
           <tr class="g">
-            <td colspan="3"><b>Module dependency</b>, with a way around tasks</td>
+            <td colspan="3">
+              <b>Module dependency</b>, which has to be there before any task runs
+            </td>
           </tr>
           <tr id="finished">
             <th scope="row">Finished module</th>
@@ -1016,9 +1018,9 @@
             <td data-l="How Minecraft gets there">
               The plugin writes a module with empty jars, so the lookup finds something. A task
               later replaces them with the real ones. Gradle doesn’t know the library comes from
-              that task, so the plugin adds a second dependency that says so. In NeoGradle that’s
-              the same jar again, as a file dependency. In the prototype it only names the task and
-              has no files.
+              that task, so the plugin adds a second dependency that carries the task: in NeoGradle
+              a file dependency on the same jar, and in the prototype
+              <code>files().builtBy(task)</code>, which has no files.
             </td>
             <td data-l="Real plugins">
               <a
@@ -2376,7 +2378,7 @@
               >
             </th>
             <td>
-              The empty jars, and a dependency with no files that tells Gradle which task makes
+              The empty jars, and a file dependency with no files that tells Gradle which task makes
               them. To run the task: the start parameter and sync tasks. Nothing for the sources.
             </td>
             <td class="half" data-l="IntelliJ">
@@ -2444,9 +2446,9 @@
         </tbody>
       </table>
       <p class="note t">
-        The results match <a href="#results">What each one gets today</a>.
-        <a href="#patched">With the issues fixed</a> has the results for
-        <code>variants</code> without its workarounds.
+        These are the same results as in <a href="#results">What each one gets today</a>. Only
+        <code>variants</code> was also run <a href="#patched">with the issues fixed</a>, without its
+        workarounds.
       </p>
       <h3 id="mods">Mods that use other mods</h3>
       <dl class="facts">
@@ -2479,10 +2481,11 @@
             <code>implementation</code> dependency, a published mod lists it, and nobody else can
             download it. Only File dependency avoids that, as Gradle never publishes files. In the
             same build, Project dependency stops with a conflict, and File dependency puts two
-            Minecraft jars on the runtime classpath. All five prototypes
+            Minecraft jars on the runtime classpath. So all five prototypes leave it out of
+            <code>implementation</code>, and
             <a
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/build-logic/src/main/kotlin/MinecraftDependencies.kt"
-              >add it as a dependency of each classpath configuration</a
+              >add it as a dependency to each classpath configuration</a
             >
             instead, as
             <a
