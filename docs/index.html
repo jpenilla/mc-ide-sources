@@ -479,8 +479,12 @@
       <p class="note t">
         Grouped by what Gradle and the IDE see: a module, a project’s output or a local file. That
         also limits what can do the work. A module’s jars have to exist before any task runs, but
-        the other two can come from a task. The IntelliJ and Eclipse columns only say whether the
-        sources get attached.
+        the other two can come from a task.
+      </p>
+      <p class="note t">
+        The IntelliJ and Eclipse columns say whether the sources get attached once they exist. Loom,
+        VanillaGradle and Unimined only make them when you run a command. That’s their choice, not a
+        limit of the approach (see <a href="#when">When to decompile</a>).
       </p>
       <table>
         <colgroup>
@@ -517,7 +521,7 @@
             </th>
             <td>
               Prepared while Gradle configures, even if nothing needs Minecraft. Loom writes a POM,
-              and only prepares the classes this way. The sources come from genSources.
+              and only prepares the classes this way.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Gradle
@@ -557,17 +561,15 @@
             <td>
               Prepared when Gradle looks up the dependency. Compiling or syncing still waits for it
               before any task runs. ForgeGradle prepares both jars with a separate program.
-              VanillaGradle writes an Ivy file and only prepares the classes. The sources come from
-              its decompile task. Unimined only writes an empty jar, and an artifact transform then
-              makes the classes (next section).
+              VanillaGradle writes an Ivy file and only prepares the classes. Unimined only writes
+              an empty jar, and an artifact transform then makes the classes (next section).
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>With VanillaGradle and Unimined, only after you run
-              their sources task.
+              <b class="s y"><i></i>Automatic</b>Same.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same for ForgeGradle and VanillaGradle. Unimined
-              has a separate problem (see Plugins).
+              <b class="s y"><i></i>Automatic</b>Same. Unimined has a separate problem (see
+              <a href="#plugins">Plugins</a>).
             </td>
           </tr>
 
@@ -786,10 +788,9 @@
         </tbody>
       </table>
       <p class="note">
-        As of 13 December 2026. Results assume the sources jar already exists. They match tests in
-        IntelliJ 2026.3.0.1 and Eclipse 2026-12, using a fake Minecraft jar. For what the real
-        plugins do, see Plugins. Loom PR #1690 is an experimental, opt-in draft, so it may change a
-        lot.
+        As of 13 December 2026. Results match tests in IntelliJ 2026.3.0.1 and Eclipse 2026-12,
+        using a fake Minecraft jar. For what the real plugins do, see Plugins. Loom PR #1690 is an
+        experimental, opt-in draft, so it may change a lot.
       </p>
       <h2 id="transforms"><a href="#transforms">Transforms</a></h2>
       <p class="note t">
