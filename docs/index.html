@@ -1941,13 +1941,19 @@ outgoing.artifact(if (syncing) mergedJar else minecraftJar)</code></pre>
               <code>off</code> goes back to Eclipse’s import.
             </p>
             <p>
-              The same script runs that import too, from version 3.18.0 of the extension. Step 1:
-              files and project outputs are listed. Step 2: it builds the project with Gradle, so
-              tasks that Gradle knows about run, but sync tasks don’t. Step 3: it only looks for
-              sources of modules, by file name, so transforms never run on them. It doesn’t apply
-              the classpath hook. One merged jar works. Otherwise VS Code shows code it decompiled
-              itself. So Finished module and Filled module get their sources there, and the other
-              three don’t. None of this is reported to Microsoft.
+              With that import (<a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-vscode.sh"
+                ><code>check-vscode.sh</code></a
+              >, with version 3.19.0 of the extension), Finished module and Filled module get their
+              sources. The other three show code that VS Code decompiled itself. It only looks for
+              sources of modules, by file name, so transforms never run on them, and it doesn’t
+              apply the classpath hook. One merged jar works.
+            </p>
+            <p>
+              It builds the project with Gradle, so tasks that Gradle knows about run, but sync
+              tasks don’t. The first time you open a project, that can be too late: in three runs,
+              Minecraft was missing in some of the setups where a task makes the jar, and not the
+              same ones each time. Opening the project again fixed that.
             </p>
           </dd>
         </div>
@@ -3344,7 +3350,11 @@ outgoing.artifact(if (syncing) mergedJar else minecraftJar)</code></pre>
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-language-server.sh"
               ><code>check-language-server.sh</code></a
             >
-            for <a href="#editors">other editors</a>, and
+            for <a href="#editors">other editors</a>,
+            <a href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-vscode.sh"
+              ><code>check-vscode.sh</code></a
+            >
+            for <a href="#vscode">VS Code</a>, and
             <a href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-details.sh"
               ><code>check-details.sh</code></a
             >

@@ -16,6 +16,8 @@ It needs Linux x86_64, a JDK, an internet connection and IntelliJ. The results o
 
 `tools/check-language-server.sh` runs the same checks in Eclipse's Java language server, which Zed and Neovim use, and again with the build server that VS Code's Gradle extension adds. It downloads both the first time, and needs Python. For the prototypes, run `BUILD=prototypes tools/check-language-server.sh`.
 
+`tools/check-vscode.sh` opens the setups in your installed VS Code, with a separate profile and its Java and Gradle extensions, closes it and opens them again. The first open can differ from run to run. It needs `xvfb-run`.
+
 To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and import `setups` as a Gradle project. `tools/reset.sh` makes everything fresh again.
 
 ## Prototypes
