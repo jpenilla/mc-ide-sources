@@ -443,6 +443,7 @@
         ><a href="#approaches" data-name="Approaches">Approaches</a
         ><a href="#transforms" data-name="Transforms">Transforms</a
         ><a href="#editors" data-name="Other editors">Other editors</a
+        ><a href="#decompiling" data-name="Decompiling">Decompiling</a
         ><a href="#plugins" data-name="Plugins">Plugins</a
         ><a href="#prototypes" data-name="Prototypes">Prototypes</a
         ><a href="#other-ideas" data-name="Other ideas">Other ideas</a
@@ -478,8 +479,8 @@
       <h2 id="approaches"><a href="#approaches">Approaches</a></h2>
       <p class="note t">
         Grouped by what Gradle and the IDE see: a module, a project’s output or a local file. That
-        also limits what can do the work. A module’s jars have to exist before any task runs, but
-        the other two can come from a task.
+        also limits what can do the work. Gradle looks for a module’s jars before any task runs, so
+        something has to be there by then. The other two can come from a task.
       </p>
       <p class="note t">
         The IntelliJ and Eclipse columns say whether the sources get attached once they exist. Loom,
@@ -951,6 +952,122 @@
         <code>java.gradle.buildServer.enabled</code> to <code>off</code> goes back to Eclipse’s
         import, where all five work.
       </p>
+      <h2 id="decompiling"><a href="#decompiling">Decompiling</a></h2>
+      <p class="note t">
+        The sources are decompiled from the classes. But the decompiler lays out the code its own
+        way, so the classes then need the line numbers of those sources, or breakpoints stop on the
+        wrong line. <b>So the classes aren’t finished until the sources are.</b>
+      </p>
+      <p class="note t">
+        <b>Why that’s hard to split up.</b> You’d want one step to make the classes, and a later one
+        to do the slow decompile. But the later step then has to go back and rewrite a classes jar
+        that’s already in use. If both are Gradle tasks, that breaks. Gradle sees that the jar was
+        changed, so the next build makes the old one again, and still counts the decompile as done.
+        Writing the new line numbers to a second jar avoids that, but then everything has to switch
+        to it.
+      </p>
+      <p class="note t">
+        So a plugin has two choices to make: when to decompile, and when to make its own changes to
+        Minecraft.
+      </p>
+      <h3 id="when">When to decompile</h3>
+      <p class="note t">
+        It’s the slow part, and compiling a mod works without it. Reading the code and setting
+        breakpoints don’t.
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Before compiling</dt>
+          <dd>
+            The line numbers are right from the start, but the first build has to wait.
+            ModDevGradle, NeoGradle, ForgeGradle and the prototypes do this.
+          </dd>
+        </div>
+        <div>
+          <dt>When you run a command</dt>
+          <dd>
+            The first build is quick, but the line numbers are wrong until you run genSources (Loom,
+            Unimined) or decompile (VanillaGradle) and sync again. Loom’s genSources then rewrites
+            the classes jar in place. That works because no task made the jar, so Gradle doesn’t
+            undo it. After an access change, Loom needs it run again.
+          </dd>
+        </div>
+        <div>
+          <dt>Never, on CI</dt>
+          <dd>
+            Nobody sets breakpoints there. ModDevGradle, NeoGradle, Loom PR #1690 and the prototypes
+            skip it when the <code>CI</code> environment variable is true. All but the Loom PR also
+            have a setting to skip it anywhere, like
+            <a
+              href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/gradle.properties"
+              ><code>decompileMinecraft=false</code></a
+            >
+            in the prototypes.
+          </dd>
+        </div>
+      </dl>
+      <h3 id="changes">When to change Minecraft</h3>
+      <p class="note t">
+        Plugins change access, inject interfaces, apply patches or add Javadoc, and both jars have
+        to match afterwards. Some changes also move lines. In 26.4, making a method public before
+        decompiling made its file two lines shorter, and adding Javadoc to the sources made another
+        seven lines longer.
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Before decompiling</dt>
+          <dd>
+            Only the classes are changed. The sources and line numbers then come out right by
+            themselves, whatever the change, even a class tweaker’s enum extensions or mixins
+            applied ahead of time. But every different set of changes is decompiled again. Loom does
+            this.
+          </dd>
+        </div>
+        <div>
+          <dt>After decompiling, in both jars</dt>
+          <dd>
+            One decompile is shared by every project. But each kind of change needs a tool for the
+            classes and one for the sources, and if it moves lines, the classes have to be
+            renumbered again. JST can change access, inject interfaces and add Javadoc in sources,
+            but can’t extend enums. The prototypes do this, for access only. That moved no lines,
+            and in all five, a debugger stopped on the chosen line.
+          </dd>
+        </div>
+        <div>
+          <dt>After decompiling, in the sources</dt>
+          <dd>
+            The changed sources are then compiled, so the classes match by themselves. But
+            decompiled code has to be patched before it compiles. ModDevGradle, NeoGradle and
+            ForgeGradle do this.
+          </dd>
+        </div>
+      </dl>
+      <p class="note t">
+        <b>What can wait for a sync.</b> A change to the sources that moves no lines doesn’t affect
+        the classes, so compiling can skip it. The prototypes with a task only change access in the
+        sources during a sync, with a separate task (like
+        <a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-workarounds"
+          >variants-self-workarounds</a
+        >). Transforms do the same (like
+        <a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-generated-bundling"
+          >module-generated-bundling</a
+        >). That’s as late as it gets, as both IDEs ask for sources
+        <a
+          href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/plugin-resources/intellij.gradle.xml#L319"
+          >on every sync</a
+        >
+        by default, not when you open a class.
+      </p>
+      <p class="note t">
+        <b>With a merged jar, less can wait.</b> In Project dependency and Local file, builds run
+        from IntelliJ use the merged jar too, so they also make the sources. ModDevGradle
+        <a
+          href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IdeIntegration.java#L74-L83"
+          >does that on purpose</a
+        >, so debugging uses the same jar that IntelliJ knows.
+      </p>
       <h2 id="plugins"><span id="sync"></span><a href="#plugins">Plugins</a></h2>
       <p class="note t">
         What you get when you open a project for the first time, with nothing built or downloaded.
@@ -960,9 +1077,13 @@
       </p>
       <p class="note t">
         <b>Why syncs miss the jars.</b> Gradle only builds a jar when a task needs it, and a sync
-        just asks for its path. So plugins that use a task have to add it to the sync. Eclipse has a
-        Gradle setting for that, <code>synchronizationTasks</code>. IntelliJ has none, as reported
-        in <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> and
+        just asks for its path. Neither IDE then runs the task that makes it (<a
+          href="https://youtrack.jetbrains.com/issue/IDEA-167533"
+          >IDEA-167533</a
+        >
+        for IntelliJ), so plugins have to add it to the sync. Eclipse has a Gradle setting for that,
+        <code>synchronizationTasks</code>. IntelliJ has none, as reported in
+        <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> and
         <a href="https://youtrack.jetbrains.com/issue/IDEA-176770">IDEA-176770</a>, so plugins
         change Gradle’s start parameter instead. That may stop working with Isolated Projects (<a
           href="https://github.com/gradle/gradle/pull/38152"
@@ -1323,114 +1444,6 @@
         </tbody>
       </table>
 
-      <h3 id="jars">Classes and sources depend on each other</h3>
-      <p class="note t">
-        The sources are decompiled from the classes. But the decompiler lays out the code its own
-        way, so the classes then need the line numbers of those sources, or breakpoints stop on the
-        wrong line. <b>So the classes aren’t finished until the sources are.</b>
-      </p>
-      <p class="note t">
-        <b>Why that’s hard to split up.</b> You’d want one step to make the classes, and a later one
-        to do the slow decompile. But the later step then has to go back and rewrite a classes jar
-        that’s already in use. If both are Gradle tasks, that breaks. Gradle sees that the jar was
-        changed, so the next build makes the old one again, and still counts the decompile as done.
-        Writing the new line numbers to a second jar avoids that, but then everything has to switch
-        to it.
-      </p>
-      <p class="note t">
-        So a plugin has two choices to make: when to decompile, and when to make its own changes to
-        Minecraft.
-      </p>
-      <h3 id="when">When to decompile</h3>
-      <p class="note t">
-        It’s the slow part, and compiling a mod works without it. Reading the code and setting
-        breakpoints don’t.
-      </p>
-      <dl class="facts">
-        <div>
-          <dt>Before compiling</dt>
-          <dd>
-            The line numbers are right from the start, but the first build has to wait.
-            ModDevGradle, NeoGradle, ForgeGradle and the prototypes do this.
-          </dd>
-        </div>
-        <div>
-          <dt>When you run a command</dt>
-          <dd>
-            The first build is quick, but the line numbers are wrong until you run genSources (Loom,
-            Unimined) or decompile (VanillaGradle) and sync again. Loom’s genSources then rewrites
-            the classes jar in place. That works because no task made the jar, so Gradle doesn’t
-            undo it. After an access change, Loom needs it run again.
-          </dd>
-        </div>
-        <div>
-          <dt>Never, on CI</dt>
-          <dd>
-            Nobody sets breakpoints there. ModDevGradle, NeoGradle, Loom PR #1690 and the prototypes
-            skip it when the <code>CI</code> environment variable is true. All but the Loom PR also
-            have a setting to skip it anywhere, like
-            <a
-              href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/gradle.properties"
-              ><code>decompileMinecraft=false</code></a
-            >
-            in the prototypes.
-          </dd>
-        </div>
-      </dl>
-      <h3 id="changes">When to change Minecraft</h3>
-      <p class="note t">
-        Plugins change access, inject interfaces, apply patches or add Javadoc, and both jars have
-        to match afterwards. Some changes also move lines. In 26.4, making a method public before
-        decompiling made its file two lines shorter, and adding Javadoc to the sources made another
-        seven lines longer.
-      </p>
-      <dl class="facts">
-        <div>
-          <dt>Before decompiling</dt>
-          <dd>
-            Only the classes are changed. The sources and line numbers then come out right by
-            themselves, whatever the change, even a class tweaker’s enum extensions or mixins
-            applied ahead of time. But every different set of changes is decompiled again. Loom does
-            this.
-          </dd>
-        </div>
-        <div>
-          <dt>After decompiling, in both jars</dt>
-          <dd>
-            One decompile is shared by every project. But each kind of change needs a tool for the
-            classes and one for the sources, and if it moves lines, the classes have to be
-            renumbered again. JST can change access, inject interfaces and add Javadoc in sources,
-            but can’t extend enums. The prototypes do this, for access only. That moved no lines,
-            and in all five, a debugger stopped on the chosen line.
-          </dd>
-        </div>
-        <div>
-          <dt>After decompiling, in the sources</dt>
-          <dd>
-            The changed sources are then compiled, so the classes match by themselves. But
-            decompiled code has to be patched before it compiles. ModDevGradle, NeoGradle and
-            ForgeGradle do this.
-          </dd>
-        </div>
-      </dl>
-      <p class="note t">
-        <b>What can wait for a sync.</b> A change to the sources that moves no lines doesn’t affect
-        the classes, so compiling can skip it. The prototypes with a task only change access in the
-        sources during a sync, with a separate task (like
-        <a
-          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-workarounds"
-          >variants-self-workarounds</a
-        >). Transforms do the same (like
-        <a
-          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-generated-bundling"
-          >module-generated-bundling</a
-        >). That’s as late as it gets, as both IDEs ask for sources
-        <a
-          href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/plugin-resources/intellij.gradle.xml#L319"
-          >on every sync</a
-        >
-        by default, not when you open a class.
-      </p>
       <h3>Access transformers from other mods</h3>
       <dl class="facts">
         <div>
@@ -1462,9 +1475,10 @@
           <dt>Speed</dt>
           <dd>
             On an idle PC, a build with nothing to do took under half a second with any of them, the
-            same as a plain Java project. Compiling after an access transformer change took about 5
-            seconds, or 9 with Finished module, the only one that has to make the sources before
-            compiling. A first import of all five together took about 2 minutes in both IDEs.
+            same as a plain Java project. From a terminal, compiling after an access transformer
+            change took about 5 seconds, or 9 with Finished module, the only one that has to make
+            the sources before compiling. A first import of all five together took about 2 minutes
+            in both IDEs.
           </dd>
         </div>
         <div>
@@ -1573,7 +1587,8 @@
           <b>How to compare them.</b> Imagine an IDE that works with Gradle correctly: it asks for
           sources as variants, and runs the tasks that make them. Whatever an approach still needs
           there is a limit of its design. Everything else is a bug that can be fixed. Long term is
-          judged by that IDE, and today by the real ones.
+          judged by that IDE, and today by the real ones. “Once fixed” under Prototypes is in
+          between: what’s left once the issues linked there are fixed.
         </p>
         <p>
           <b>Long term: Project dependency.</b> It would need nothing extra there. A task does the
@@ -1586,7 +1601,9 @@
         <p>
           <b>Today: Local file.</b> Project dependency already works, with one workaround per IDE
           that can go once its issue is fixed. Local file gives the same result with less, as one
-          merged jar is enough for both. But it will always need that, or something like it.
+          merged jar is enough for both. But it will always need that, or something like it. Filled
+          module saves the click in IntelliJ, but has to give Gradle empty jars and replace them
+          later, and that won’t change either. If the click matters more to you, pick that.
         </p>
       </div>
       <table class="sync">
