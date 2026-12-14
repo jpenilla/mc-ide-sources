@@ -550,31 +550,10 @@
       .h i {
         background: var(--hot);
       }
-      pre {
-        margin: 0 8px 14px;
-        max-width: 990px;
-        padding: 10px 12px;
-        overflow-x: auto;
-        background: var(--lift);
-        border-radius: 6px;
-        font:
-          13px/1.45 ui-monospace,
-          monospace;
-      }
-      pre code {
-        white-space: pre;
-        font-size: inherit;
-      }
-      pre + h3 {
-        margin: 30px 8px 8px;
-      }
       /* A result named inside a sentence. */
       p .s {
         display: inline-flex;
         vertical-align: bottom;
-      }
-      dd pre {
-        margin: 8px 0;
       }
       td small {
         display: block;
@@ -642,11 +621,6 @@
       }
       .tests col:nth-child(2) {
         width: 33%;
-      }
-      @media (max-width: 760px) {
-        pre {
-          font-size: 12px;
-        }
       }
     </style>
   </head>
@@ -1117,36 +1091,18 @@
         </tbody>
       </table>
       <p class="note t">
-        <b>Project dependency, in code.</b> No plugin does it yet, so here is all of it, as in
-        <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self"
-          ><code>variants-self</code></a
-        >
-        and
+        <b>The code.</b> No plugin uses Project dependency yet. The
         <a
-          href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/fake-variants.gradle.kts"
-          >the plugin it applies</a
-        >. The two jars are outputs of tasks.
+          href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/variants/build.gradle.kts"
+          ><code>variants</code></a
+        >
+        prototype is all of it, with real Minecraft.
+        <a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-workarounds"
+          ><code>variants-self-workarounds</code></a
+        >
+        is the shortest version, with every workaround it needs today.
       </p>
-      <pre><code>fun variant(name: String, category: String, jar: Any, more: AttributeContainer.() -&gt; Unit) =
-    configurations.consumable(name) {
-        attributes {
-            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(category))
-            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-            more()
-        }
-        outgoing.capability("net.minecraft:client:26.4") // not the mod's own jar
-        outgoing.artifact(jar)
-    }
-variant("minecraftElements", Category.LIBRARY, minecraftJar) {
-    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-}
-variant("minecraftSourcesElements", Category.DOCUMENTATION, minecraftSourcesJar) {
-    attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
-}
-dependencies {
-    implementation(project(path)) { capabilities { requireCapability("net.minecraft:client") } }
-}</code></pre>
 
       <h3 id="results">What each one gets today</h3>
       <p class="note t">
@@ -1441,17 +1397,11 @@ dependencies {
         sync just asks for paths, so nothing runs (<a
           href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged"
           ><code>file-merged</code></a
-        >). The build has to name the task itself.
+        >). The build has to name the task itself, in a different way for each IDE (<a
+          href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/RunOnSync.kt"
+          ><code>RunOnSync.kt</code></a
+        >).
       </p>
-      <pre><code>// Eclipse: a Gradle setting.
-eclipse.synchronizationTasks("minecraftJar", "minecraftSourcesJar")
-
-// IntelliJ: no setting. While it syncs, add the task to the ones Gradle was asked to run.
-if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
-    val start = generateSequence(gradle) { it.parent }.last().startParameter // outermost build
-    val task = "${buildTreePath.trimEnd(':')}:minecraftJar"
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf(task)))
-}</code></pre>
       <dl class="facts">
         <div id="start-parameter">
           <dt>IntelliJ: the start parameter</dt>
@@ -1567,14 +1517,14 @@ if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
               >
               from the build it was asked about. Reported to Buildship in 2020 as
               <a href="https://github.com/eclipse-buildship/buildship/issues/1038">buildship#1038</a
-              >, which is still open. There is no Gradle issue for it.
+              >, which is still open. We found no Gradle issue for it.
             </p>
             <p>
               <b>IntelliJ:</b> a task added to the included build’s own start parameter does
               nothing, because that isn’t the one that runs. Adding it to the outermost build’s,
-              with the project’s <code>buildTreePath</code>, works. The code above, the setups and
-              the prototypes do that. ModDevGradle, paperweight-userdev and NeoGradle change their
-              own build’s. A task named <code>prepareKotlinIdeaImport…</code> runs there too.
+              with the project’s <code>buildTreePath</code>, works. The setups and the prototypes do
+              that. ModDevGradle, paperweight-userdev and NeoGradle change their own build’s. A task
+              named <code>prepareKotlinIdeaImport…</code> runs there too.
             </p>
           </dd>
         </div>
@@ -1583,7 +1533,7 @@ if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
           <dd>
             Then a build wouldn’t have to name any task.
             <a href="https://youtrack.jetbrains.com/issue/IDEA-167533">IDEA-167533</a> asked
-            IntelliJ for that in 2017. JetBrains answered in 2022 that it’s Gradle’s job. There is
+            IntelliJ for that in 2017. JetBrains answered in 2022 that it’s Gradle’s job. We found
             no Gradle issue for it by itself. It’s the last paragraph of
             <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>. Two Gradle
             bugs are about the cause: reading a classpath while configuring gives paths to files
@@ -1685,11 +1635,6 @@ if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
                 ><code>variants-self-workarounds</code></a
               >).
             </p>
-            <pre><code>val syncing = providers.systemProperty("idea.sync.active").orNull.toBoolean()
-// Local file
-dependencies { implementation(if (syncing) files(mergedJar) else files(minecraftJar)) }
-// Project dependency: what the "library" variant offers
-outgoing.artifact(if (syncing) mergedJar else minecraftJar)</code></pre>
           </dd>
         </div>
         <div id="no-hook">
@@ -1738,17 +1683,6 @@ outgoing.artifact(if (syncing) mergedJar else minecraftJar)</code></pre>
           >only for modules</a
         >. But a build can edit the result.
       </p>
-      <pre><code>eclipse.classpath.file.whenMerged {
-    this as Classpath
-    // Local file: the jar is listed, so set its sources.
-    entries.filterIsInstance&lt;Library&gt;()
-        .filter { file(it.path) == minecraftJar.get().asFile }
-        .forEach { it.sourcePath = fileReference(minecraftSourcesJar.get().asFile) }
-    // Project dependency: the jar is left out, so add it with its sources.
-    entries.add(Library(fileReference(minecraftJar.get().asFile)).apply {
-        sourcePath = fileReference(minecraftSourcesJar.get().asFile)
-    })
-}</code></pre>
       <dl class="facts">
         <div id="hook">
           <dt>The classpath hook</dt>
