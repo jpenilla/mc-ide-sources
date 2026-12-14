@@ -662,19 +662,27 @@
           <dt>In short</dt>
           <dd>
             <p>
-              Gradle has <a href="#kinds">three ways</a> to put a jar on a classpath. Only one of
-              them can be made by a task and has sources that Gradle knows about: a jar that the
-              project offers to itself. It’s also the one that neither IDE reads fully yet.
+              There are <a href="#approaches">five ways</a> for a plugin to add Minecraft to a
+              project. All five can get you sources in Eclipse. In IntelliJ, three can, and two need
+              one click. <a href="#picks">What to pick</a>:
             </p>
             <p>
-              So every plugin works around either Gradle or the IDEs. That gives
-              <a href="#approaches">five approaches</a>. Today all five get you sources in Eclipse,
-              and sources or one click in IntelliJ.
+              <b>Today: <a href="#local-file">Local file</a>.</b> A task makes the jar and its
+              sources jar, and the mod depends on the jar as a file, like with ModDevGradle. Gradle
+              can’t say which sources belong to a file, so the plugin has to tell each IDE. In
+              IntelliJ, that costs one click.
             </p>
             <p>
-              <a href="#picks">What to pick</a>: long term, the jar the project offers to itself. It
-              needs one fix in IntelliJ and one in Gradle. We tested both with patches. Today, plain
-              files get the same result with less to add.
+              <b>Long term: <a href="#project-dependency">Project dependency</a>.</b> A task makes
+              the same two jars, but the mod’s project offers them to itself as a library and its
+              sources. Then Gradle knows they belong together. The IDEs don’t get the sources from
+              that yet, so today it’s the same click with more to set up. With
+              <a href="#patched">one fix in IntelliJ and one in Gradle</a>, which we tested, the
+              sources attach by themselves.
+            </p>
+            <p>
+              <b>With no click today:</b> one of the three that make Minecraft look like a normal
+              library from a repo. <a href="#picks">Each has a catch</a>.
             </p>
           </dd>
         </div>
