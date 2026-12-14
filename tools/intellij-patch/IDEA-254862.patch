@@ -1,0 +1,96 @@
+diff --git a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+index 6d7af35ff..4a4a0a4b7 100644
+--- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
++++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+@@ -9,6 +9,8 @@ import org.gradle.api.artifacts.component.ComponentIdentifier;
+ import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
+ import org.gradle.api.artifacts.result.ResolvedArtifactResult;
+ import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
++import org.gradle.api.attributes.Attribute;
++import org.gradle.api.attributes.AttributeContainer;
+ import org.gradle.api.attributes.Bundling;
+ import org.gradle.api.attributes.Category;
+ import org.gradle.api.attributes.DocsType;
+@@ -89,10 +91,25 @@ public class AuxiliaryArtifactResolverImpl implements AuxiliaryArtifactResolver
+   private @NotNull Map<ComponentIdentifier, Set<File>> resolveAuxiliaryArtifacts(
+     @NotNull Configuration configuration,
+     @MagicConstant(stringValues = {DocsType.JAVADOC, DocsType.SOURCES}) @NotNull String docsType
++  ) {
++    // Ask the way the configuration asks for the libraries. This also runs the artifact transforms that a custom attribute requests.
++    Map<ComponentIdentifier, Set<File>> result = resolveAuxiliaryArtifacts(configuration, docsType, true, Collections.emptySet());
++    // Sources/Javadoc can be incompatible with these attributes, or a transform can fail on them. Then use what the library has.
++    result.putAll(resolveAuxiliaryArtifacts(configuration, docsType, false, new HashSet<>(result.keySet())));
++    return result;
++  }
++
++  private @NotNull Map<ComponentIdentifier, Set<File>> resolveAuxiliaryArtifacts(
++    @NotNull Configuration configuration,
++    @MagicConstant(stringValues = {DocsType.JAVADOC, DocsType.SOURCES}) @NotNull String docsType,
++    boolean useConfigurationAttributes,
++    @NotNull Set<ComponentIdentifier> excludedComponents
+   ) {
+     Map<ComponentIdentifier, Set<File>> result = new HashMap<>();
+     for (String artifactType : SUPPORTED_ARCHIVE_ARTIFACT_TYPES) {
+-      Set<ResolvedArtifactResult> artifacts = resolve(configuration, docsType, artifactType);
++      Set<ResolvedArtifactResult> artifacts = resolve(
++        configuration, docsType, artifactType, useConfigurationAttributes, excludedComponents
++      );
+       classifyInto(result, artifacts);
+     }
+     return result;
+@@ -125,13 +142,16 @@ public class AuxiliaryArtifactResolverImpl implements AuxiliaryArtifactResolver
+   private @NotNull Set<ResolvedArtifactResult> resolve(
+     @NotNull Configuration configuration,
+     @MagicConstant(stringValues = {DocsType.JAVADOC, DocsType.SOURCES}) @NotNull String docsType,
+-    @NotNull String artifactType
++    @NotNull String artifactType,
++    boolean useConfigurationAttributes,
++    @NotNull Set<ComponentIdentifier> excludedComponents
+   ) {
+     ObjectFactory objects = project.getObjects();
+     return configuration
+       .getIncoming()
+       .artifactView(view -> {
+         view.componentFilter(componentIdentifier ->  {
++          if (excludedComponents.contains(componentIdentifier)) return false;
+           if (allowedDependencyGroups.isEmpty()) return true;
+           if (componentIdentifier instanceof ModuleComponentIdentifier) {
+             return allowedDependencyGroups.contains(((ModuleComponentIdentifier)componentIdentifier).getGroup());
+@@ -150,9 +170,37 @@ public class AuxiliaryArtifactResolverImpl implements AuxiliaryArtifactResolver
+           container.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.class, docsType));
+           // request a concrete archive type so IntelliJ receives a readable artifact and Gradle can transform to it
+           container.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, artifactType);
++          if (useConfigurationAttributes) {
++            // variant reselection does not inherit the attributes of the configuration
++            copyMissingAttributes(configuration.getAttributes(), container);
++          }
+         });
+       })
+       .getArtifacts()
+       .getArtifacts();
+   }
++
++  private static void copyMissingAttributes(@NotNull AttributeContainer source, @NotNull AttributeContainer target) {
++    // Compare names, because Gradle does not allow two attributes with the same name and different types
++    Set<String> existingNames = new HashSet<>();
++    for (Attribute<?> attribute : target.keySet()) {
++      existingNames.add(attribute.getName());
++    }
++    for (Attribute<?> attribute : source.keySet()) {
++      if (!existingNames.contains(attribute.getName())) {
++        copyAttribute(attribute, source, target);
++      }
++    }
++  }
++
++  private static <T> void copyAttribute(
++    @NotNull Attribute<T> attribute,
++    @NotNull AttributeContainer source,
++    @NotNull AttributeContainer target
++  ) {
++    T value = source.getAttribute(attribute);
++    if (value != null) {
++      target.attribute(attribute, value);
++    }
++  }
+ }
