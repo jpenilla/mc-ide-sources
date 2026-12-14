@@ -1,0 +1,99 @@
+diff -ruN a/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java b/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
+--- a/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
++++ b/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
+@@ -916,6 +916,10 @@
+         for (File artifact : projectDependency.getProjectDependencyArtifacts()) {
+           libraryDependencyData.getTarget().addPath(LibraryPathType.BINARY, artifact.getPath());
+         }
++        // IDEA-379056
++        for (File sources : projectDependency.getProjectDependencyArtifactsSources()) {
++          libraryDependencyData.getTarget().addPath(LibraryPathType.SOURCE, sources.getPath());
++        }
+ 
+         if (projectDependency.getProjectDependencyArtifacts().size() == 1) {
+           projectDependency.getProjectDependencyArtifacts().stream()
+diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
+--- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
++++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
+@@ -229,7 +229,7 @@
+         ComponentIdentifier componentIdentifier = artifact.getId().getComponentIdentifier();
+         if (componentIdentifier instanceof ProjectComponentIdentifier) {
+           ExternalDependency dependency = resolveProjectDependency(
+-            resolvedProjectDependencies, resolvedDependency, artifactFile, (ProjectComponentIdentifier)componentIdentifier
++            resolvedProjectDependencies, resolvedDependency, artifactFile, (ProjectComponentIdentifier)componentIdentifier, auxiliaryArtifacts
+           );
+           if (dependency != null) {
+             artifactDependencies.add(dependency);
+@@ -296,7 +296,8 @@
+     @NotNull Map<String, DefaultExternalProjectDependency> resolvedProjectDependencies, // mutable
+     @NotNull ResolvedDependency resolvedDependency,
+     @NotNull File artifactFile,
+-    @NotNull ProjectComponentIdentifier projectComponentIdentifier
++    @NotNull ProjectComponentIdentifier projectComponentIdentifier,
++    @NotNull AuxiliaryConfigurationArtifacts auxiliaryArtifacts
+   ) {
+     String key = getProjectDependencyKey(resolvedDependency, projectComponentIdentifier);
+     DefaultExternalProjectDependency cachedProjectDependency = resolvedProjectDependencies.get(key);
+@@ -306,7 +307,7 @@
+       projectDependencyArtifacts.add(artifactFile);
+       cachedProjectDependency.setProjectDependencyArtifacts(projectDependencyArtifacts);
+       Set<File> artifactSources = new LinkedHashSet<>(cachedProjectDependency.getProjectDependencyArtifactsSources());
+-      artifactSources.addAll(mySourceSetArtifactIndex.findArtifactSources(artifactFile));
++      artifactSources.addAll(findProjectArtifactSources(artifactFile, projectComponentIdentifier, auxiliaryArtifacts));
+       cachedProjectDependency.setProjectDependencyArtifactsSources(artifactSources);
+       return null;
+     }
+@@ -320,11 +321,23 @@
+     projectDependency.setProjectPath(projectComponentIdentifier.getProjectPath());
+     projectDependency.setConfigurationName(resolvedDependency.getConfiguration());
+     projectDependency.setProjectDependencyArtifacts(Collections.singleton(artifactFile));
+-    projectDependency.setProjectDependencyArtifactsSources(mySourceSetArtifactIndex.findArtifactSources(artifactFile));
++    projectDependency.setProjectDependencyArtifactsSources(findProjectArtifactSources(artifactFile, projectComponentIdentifier, auxiliaryArtifacts));
+ 
+     return projectDependency;
+   }
+ 
++  // IDEA-379056: an artifact that no source set makes has no source directories, so use the project's sources variant
++  private @NotNull Collection<File> findProjectArtifactSources(
++    @NotNull File artifactFile,
++    @NotNull ProjectComponentIdentifier projectComponentIdentifier,
++    @NotNull AuxiliaryConfigurationArtifacts auxiliaryArtifacts
++  ) {
++    Collection<File> sourceDirectories = mySourceSetArtifactIndex.findArtifactSources(artifactFile);
++    if (!sourceDirectories.isEmpty()) return sourceDirectories;
++    File sourcesFile = auxiliaryArtifacts.getSources(projectComponentIdentifier, artifactFile);
++    return sourcesFile == null ? sourceDirectories : Collections.singleton(sourcesFile);
++  }
++
+   private static @NotNull DefaultExternalLibraryDependency resolveLibraryDependency(
+     @NotNull ResolvedArtifact artifact,
+     @NotNull File artifactFile,
+diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+--- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
++++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+@@ -7,6 +7,7 @@
+ import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
+ import org.gradle.api.artifacts.component.ComponentIdentifier;
+ import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
++import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
+ import org.gradle.api.artifacts.result.ResolvedArtifactResult;
+ import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
+ import org.gradle.api.attributes.Bundling;
+@@ -113,7 +114,7 @@
+     for (ResolvedArtifactResult artifact : artifacts) {
+       ComponentArtifactIdentifier identifier = artifact.getId();
+       ComponentIdentifier componentIdentifier = identifier.getComponentIdentifier();
+-      if (componentIdentifier instanceof ModuleComponentIdentifier) {
++      if (componentIdentifier instanceof ModuleComponentIdentifier || componentIdentifier instanceof ProjectComponentIdentifier) {
+         File file = artifact.getFile();
+         result.computeIfAbsent(componentIdentifier, __ -> new HashSet<>())
+           .add(file);
+@@ -136,7 +137,7 @@
+           if (componentIdentifier instanceof ModuleComponentIdentifier) {
+             return allowedDependencyGroups.contains(((ModuleComponentIdentifier)componentIdentifier).getGroup());
+           }
+-          return false;
++          return componentIdentifier instanceof ProjectComponentIdentifier;
+         });
+         // we are interested only in variant reselection
+         view.withVariantReselection();

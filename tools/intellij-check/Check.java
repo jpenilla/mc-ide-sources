@@ -31,6 +31,13 @@ public class Check implements ApplicationStarter {
     static void run(Path root, Path out) throws Exception {
         String[] failed = {null};
         long start = System.nanoTime();
+        // Prints what Gradle reported if the sync fails. check-errors.sh looks for it.
+        com.intellij.openapi.externalSystem.service.notification.ExternalSystemProgressNotificationManager.getInstance().addNotificationListener(
+            new com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListener() {
+                @Override public void onFailure(String path, com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId id, Exception e) {
+                    System.out.println("Sync failed: " + String.valueOf(e).replace('\n', ' '));
+                }
+            });
         Project project = ProjectUtil.openOrImport(root, OpenProjectTask.build());
         if (project == null) throw new IllegalStateException("Project did not open");
         project.getMessageBus().connect().subscribe(ProjectDataImportListener.TOPIC, new ProjectDataImportListener() {
@@ -78,6 +85,8 @@ public class Check implements ApplicationStarter {
             if (method == null) return "red";
             PsiFile shown = method.getNavigationElement().getContainingFile();
             String text = shown.getText();
+            // Not in a jar: Minecraft is a source folder of the project.
+            if (com.intellij.openapi.roots.ProjectFileIndex.getInstance(project).isInSourceContent(shown.getVirtualFile())) return "project code";
             if (!(shown instanceof PsiCompiledElement) && text.contains(System.getProperty("check.marker", "SOURCES_ATTACHED"))) return text.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
             // IntelliJ's own test for showing the one-click "Attach Sources" banner.
             var sameJar = Class.forName("com.intellij.codeInsight.daemon.impl.AttachSourcesNotificationProvider")

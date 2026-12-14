@@ -1,6 +1,5 @@
 // Project dependency: the project offers the jars as "library" and "sources" variants, and depends on itself.
 // Parts marked WORKAROUND can go once the IDEs support this. No plugin does this yet.
-import org.gradle.internal.DefaultTaskExecutionRequest
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 
@@ -33,14 +32,13 @@ documentation { outgoing.artifact(sources) }
 dependencies { "minecraft"(project(path)) { capabilities { requireCapability("net.minecraft:client") } } }
 
 // WORKAROUND for IDEA-379056: IntelliJ drops a project's sources, so it gets classes and sources in one jar.
-library { if (intelliJSync) outgoing.artifact(merged) else outgoing.artifact(jar) }
+// tools/check-patched-intellij.sh sets this property to check that a fixed IntelliJ doesn't need it.
+val fixedIntelliJ = providers.gradleProperty("intellijKeepsProjectSources").orNull.toBoolean()
+library { if (intelliJSync && !fixedIntelliJ) outgoing.artifact(merged) else outgoing.artifact(jar) }
 
 // WORKAROUND for IDEA-167533: IntelliJ doesn't run the tasks that build a dependency when it syncs.
 // Eclipse doesn't either, but has a setting for it.
-if (intelliJSync) {
-    val start = gradle.startParameter
-    start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMerged")))
-}
+if (fixedIntelliJ) runOnIntelliJSync("minecraftClasses", "minecraftSources") else runOnIntelliJSync("minecraftMerged")
 eclipse.synchronizationTasks("minecraftClasses", "minecraftSources")
 
 // WORKAROUND for gradle#40282: Gradle leaves a project's own jars out of Eclipse's list, so add them.

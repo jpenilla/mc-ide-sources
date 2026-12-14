@@ -52,6 +52,9 @@ public class Check implements IApplication {
         IJavaElement[] found = main.codeSelect(main.getSource().lastIndexOf(call + "("), call.length());
         if (found.length == 0) return "red";
         IClassFile file = (IClassFile) found[0].getAncestor(IJavaElement.CLASS_FILE);
+        // Not in a jar: Minecraft is a source folder of the project.
+        ICompilationUnit unit = (ICompilationUnit) found[0].getAncestor(IJavaElement.COMPILATION_UNIT);
+        if (unit != null && unit.getSource().contains(System.getProperty("check.marker", "SOURCES_ATTACHED"))) return "project code";
         String source = file == null ? null : file.getSource();
         if (source == null || !source.contains(System.getProperty("check.marker", "SOURCES_ATTACHED"))) return "no sources";
         return source.contains("// TRANSFORMED") ? "sources (transformed)" : "sources";
