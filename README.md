@@ -50,19 +50,14 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 
 ## A fixed IntelliJ
 
-`tools/intellij-patch` has patches for IntelliJ's Gradle plugin:
-
-- `IDEA-379056` keeps the sources that a project offers as a variant ([IDEA-379056](https://youtrack.jetbrains.com/issue/IDEA-379056)).
-- `IDEA-254862` asks for sources with the classpath's own attributes, so a transform changes them too ([IDEA-254862](https://youtrack.jetbrains.com/issue/IDEA-254862)). If that finds nothing for a library, it asks the way IntelliJ does now.
-- `IDEA-254862-ivy` does that in projects with an Ivy repository too. It's only an experiment, and is wrong with Gradle 7.5.
+`tools/intellij-patch` has a fix for [IDEA-379056](https://youtrack.jetbrains.com/issue/IDEA-379056), so IntelliJ keeps the sources that a project offers as a variant.
 
 ```sh
-tools/check-patched-intellij.sh                    # the setups, with the first two
-tools/check-patched-intellij.sh IDEA-254862        # with only the ones you name
+tools/check-patched-intellij.sh                    # the setups
 BUILD=prototypes tools/check-patched-intellij.sh   # the prototypes, which then use no merged jar
 ```
 
-This copies your IntelliJ to `.cache/intellij-patched`, downloads the source files it needs for its build from GitHub, applies the patches, compiles them into the copy, and runs the checks in it. Your IntelliJ isn't changed. The patches are for 2026.3.0.1 (build 263.7307.353) and may not apply to other versions.
+This copies your IntelliJ to `.cache/intellij-patched`, downloads the source files it needs for its build from GitHub, applies the patch, compiles it into the copy, and runs the checks in it. Your IntelliJ isn't changed. The patch is for 2026.3.0.1 (build 263.7307.353) and may not apply to other versions.
 
 ## A fixed Gradle
 

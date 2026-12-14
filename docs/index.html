@@ -1275,13 +1275,7 @@
                 with no merged jar and no click.
               </li>
               <li><b>gradle#40282:</b> it gets them in Eclipse too, with no classpath hook.</li>
-              <li>
-                <b>IDEA-254862:</b> in IntelliJ, a transform on a module changes the sources too,
-                with no bundling trick (<a
-                  href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-transform"
-                  ><code>module-transform</code></a
-                >). It doesn’t help a project with an Ivy repository.
-              </li>
+
               <li>
                 <b>gradle#40285 and buildship#1038:</b> Eclipse’s sync tasks run before the lookup,
                 and in included builds.
@@ -1538,7 +1532,12 @@
               >
               from the build it was asked about. Reported to Buildship in 2020 as
               <a href="https://github.com/eclipse-buildship/buildship/issues/1038">buildship#1038</a
-              >, which is still open. We found no Gradle issue for it.
+              >, which is still open.
+              <a
+                href="https://github.com/eclipse-buildship/buildship/issues/1038#issuecomment-7691402736"
+                >Our comment</a
+              >
+              there names the cause.
             </p>
             <p>
               <b>IntelliJ:</b> a task added to the included build’s own start parameter does
@@ -2008,9 +2007,9 @@
           <dd>
             The sources attach as they do without a transform, with the same workarounds. With a
             project’s outputs, IntelliJ gets the transformed classes and still no sources. With
-            <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, and the right
-            ones once <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> is
-            fixed too (<a
+            <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, so
+            <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> matters here
+            too (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-transform"
               >variants-self-transform</a
             >). With a local file, the sources jar isn’t a dependency, so no transform touches it.
@@ -2958,13 +2957,10 @@
               >
               landed in Sep 2026. Marked Fixed in Oct 2026 and reopened a week later, with no reason
               given. Both fixes are still in the code. What’s left is transforms triggered by a
-              custom attribute.
-              <a
+              custom attribute (<a
                 href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
-                >Our comment</a
-              >
-              suggests asking with the classpath’s attributes. That works, but IntelliJ also has to
-              ask again without them, as some transforms can’t handle a sources jar.
+                >our comment</a
+              >).
             </td>
           </tr>
           <tr>
@@ -3070,8 +3066,8 @@
               A plugin with a task doesn’t have to change the start parameter.
             </td>
             <td data-l="Status">
-              Reported Dec 2026. Not triaged yet. It doesn’t mention
-              <a href="#included-builds">included builds</a> yet.
+              Reported Dec 2026. Not triaged yet. It asks for
+              <a href="#included-builds">included builds</a> too.
             </td>
           </tr>
           <tr>
@@ -3113,7 +3109,7 @@
               <a href="https://github.com/gradle/gradle/issues/35065#issuecomment-7662676428"
                 >Our comment on the issue</a
               >
-              has the request that works.
+              has a reproducer.
             </td>
           </tr>
           <tr>
@@ -3163,7 +3159,12 @@
             <td data-l="What it would change">
               A mod in an included build gets its jars built in Eclipse.
             </td>
-            <td data-l="Status">Open since 2020. From Gradle’s code, the fix belongs in Gradle.</td>
+            <td data-l="Status">
+              Open since 2020. The fix belongs in Gradle (<a
+                href="https://github.com/eclipse-buildship/buildship/issues/1038#issuecomment-7691402736"
+                >our comment</a
+              >).
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -3205,11 +3206,7 @@
               Gradle issue of its own.
             </td>
           </tr>
-          <tr>
-            <th scope="row">Sync tasks in included builds, at Gradle</th>
-            <td data-l="What it would change">The same as buildship#1038, where the code is.</td>
-            <td data-l="Status">For IntelliJ, it’s something gradle#40283 would have to cover.</td>
-          </tr>
+
           <tr>
             <th scope="row">A repository that tasks fill</th>
             <td data-l="What it would change">
@@ -3249,7 +3246,7 @@
         9.9.4, with no window open, once fresh and once with the jars already there, and the IDE was
         asked where it goes for a method of the jar. If the results differed, the first is the fresh
         one. “One click” means IntelliJ’s own check for offering Attach Sources passed.
-        <b>Patched</b> is with <a href="#patched">all the fixes we tested</a>, where they change the
+        <b>Patched</b> is with <a href="#patched">the fixes we tested</a>, where they change the
         result. In the module-generated setups, the transform only stands in for a decompiler and
         finishes instantly. A real one would make the first sync slower.
       </p>
@@ -3449,7 +3446,7 @@
             <td data-l="What it is">variants-self, with a transform on the jars</td>
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, transformed classes, no sources. <b>Patched:</b> once
-              built, transformed sources.
+              built, untransformed sources.
             </td>
             <td class="half" data-l="Eclipse">
               Minecraft missing, even once built. <b>Patched:</b> once built, transformed sources.
@@ -3495,7 +3492,7 @@
             <td data-l="What it is">variants-other, with a transform on the jars</td>
             <td class="half" data-l="IntelliJ">
               Minecraft missing. Once built, transformed classes, no sources. <b>Patched:</b> once
-              built, transformed sources.
+              built, untransformed sources.
             </td>
             <td class="half" data-l="Eclipse">
               Minecraft missing, even once built. <b>Patched:</b> once built, transformed sources.
@@ -3653,9 +3650,7 @@
               >
             </th>
             <td data-l="What it is">Changes existing sources, the normal way</td>
-            <td class="half" data-l="IntelliJ">
-              Untransformed sources. <b>Patched:</b> transformed sources.
-            </td>
+            <td class="half" data-l="IntelliJ">Untransformed sources.</td>
             <td class="half" data-l="Eclipse">Untransformed sources</td>
           </tr>
           <tr>
@@ -3688,9 +3683,7 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">
-              Untransformed sources. <b>Patched:</b> transformed sources.
-            </td>
+            <td class="half" data-l="IntelliJ">Untransformed sources.</td>
             <td class="half" data-l="Eclipse">Transformed sources</td>
           </tr>
           <tr>
@@ -3734,7 +3727,7 @@
               2020 that it was only used for running, but that didn’t happen here (<a
                 href="https://youtrack.jetbrains.com/issue/IDEA-258432#focus=Comments-27-14797340.0-0"
                 >our comment</a
-              >). <b>Patched:</b> transformed sources.
+              >).
             </td>
             <td class="half" data-l="Eclipse">
               Untransformed sources. Only one of the two jars is listed.
@@ -3765,9 +3758,7 @@
             <td data-l="What it is">
               Remapping mods, the normal way. Two libraries with made-up names.
             </td>
-            <td class="half" data-l="IntelliJ">
-              Remapped classes, no sources. <b>Patched:</b> remapped sources.
-            </td>
+            <td class="half" data-l="IntelliJ">Remapped classes, no sources.</td>
             <td class="half" data-l="Eclipse">Sources with the old names</td>
           </tr>
           <tr>
@@ -3790,7 +3781,7 @@
               >
             </th>
             <td data-l="What it is">Generates sources from the classes jar, the normal way</td>
-            <td class="half" data-l="IntelliJ">No sources. <b>Patched:</b> generated sources.</td>
+            <td class="half" data-l="IntelliJ">No sources.</td>
             <td class="half" data-l="Eclipse">No sources</td>
           </tr>
           <tr>
@@ -3812,7 +3803,7 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">No sources. <b>Patched:</b> generated sources.</td>
+            <td class="half" data-l="IntelliJ">No sources.</td>
             <td class="half" data-l="Eclipse">Generated sources</td>
           </tr>
           <tr>
