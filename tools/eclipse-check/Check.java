@@ -14,7 +14,9 @@ public class Check implements IApplication {
         String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
         File root = new File(System.getProperty("check.root"));
         java.nio.file.Path out = java.nio.file.Path.of(System.getProperty("check.out"));
+        String gradle = System.getenv("GRADLE_INSTALLATION"); // set by check-patched-gradle.sh
         var config = BuildConfiguration.forRootProjectDirectory(root).overrideWorkspaceConfiguration(true)
+            .gradleDistribution(gradle == null ? GradleDistribution.fromBuild() : GradleDistribution.forLocalInstallation(new File(gradle)))
             .gradleUserHome(new File(System.getenv("GRADLE_USER_HOME"))).build();
         long start = System.nanoTime();
         var build = GradleCore.getWorkspace().createBuild(config);
