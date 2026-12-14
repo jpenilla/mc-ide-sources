@@ -514,15 +514,6 @@
       .fix b {
         font-weight: 600;
       }
-      .steps col:nth-child(1) {
-        width: 12%;
-      }
-      .steps col:nth-child(2) {
-        width: 27%;
-      }
-      .steps col:nth-child(3) {
-        width: 41%;
-      }
       .issues col:nth-child(1) {
         width: 15%;
       }
@@ -727,54 +718,11 @@
 
       <h2 id="model"><a href="#model">How it works</a></h2>
       <p class="note t">
-        A <b>sync</b> is when the IDE imports the project from Gradle. For Minecraft’s sources to be
-        there afterwards, the IDE has to do three steps. Each can fail by itself.
+        A <b>sync</b> is when the IDE imports the project from Gradle. For Minecraft’s sources to
+        show up, the jar has to be on the IDE’s classpath, it has to exist by the time the IDE reads
+        it, and the IDE has to find the sources that match it. Each of these can go wrong by itself,
+        and each IDE gets different ones wrong.
       </p>
-      <table class="steps">
-        <colgroup>
-          <col />
-          <col />
-          <col />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Step</th>
-            <th scope="col">What has to happen</th>
-            <th scope="col">If it fails</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">1. List</th>
-            <td data-l="What has to happen">The IDE puts the right jar on its classpath.</td>
-            <td data-l="If it fails">
-              <b class="s m"><i></i>Minecraft missing</b>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">2. Build</th>
-            <td data-l="What has to happen">
-              The jar exists when the IDE reads it. So does its sources jar.
-            </td>
-            <td data-l="If it fails">
-              <b class="s m"><i></i>Minecraft missing</b>Until something else builds it.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">3. Sources</th>
-            <td data-l="What has to happen">
-              The IDE finds the sources that belong to that jar. If the jar was changed, the sources
-              have to be changed the same way.
-            </td>
-            <td data-l="If it fails">
-              <b class="s n"><i></i>No sources</b>
-              <div class="or">
-                <b class="s h"><i></i>Untransformed sources</b>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
 
       <h3 id="kinds">What a jar can be to Gradle</h3>
       <p class="note t">
@@ -1110,8 +1058,8 @@
       <h3 id="results">What each one gets today</h3>
       <p class="note t">
         On a first open, with nothing built, and with the workarounds listed. Each workaround names
-        the issue that would let a plugin delete it. Without the one for step 2, every approach that
-        uses a task shows
+        the issue that would let a plugin delete it. Without one that runs the task, every approach
+        that uses a task shows
         <b class="s m"><i></i>Minecraft missing</b> until something builds the jars.
         <a href="#testing">Testing</a> has each gap by itself.
       </p>
@@ -1306,9 +1254,9 @@
         <div id="included">
           <dt>In an included build</dt>
           <dd>
-            If the mod’s build is included in another build, step 2 is harder for every approach
-            with a task. Eclipse’s sync tasks don’t run there, and the start parameter has to be the
-            outermost build’s (<a href="#included-builds">details</a>).
+            If the mod’s build is included in another build, getting the jars built is harder for
+            every approach with a task. Eclipse’s sync tasks don’t run there, and the start
+            parameter has to be the outermost build’s (<a href="#included-builds">details</a>).
           </dd>
         </div>
       </dl>
@@ -1383,8 +1331,8 @@
         <div>
           <dt>With any task</dt>
           <dd>
-            The three approaches with a task need step 2. Eclipse has sync tasks for that. IntelliJ
-            needs the start parameter changed, until
+            The sync has to run the task. Eclipse has sync tasks for that. IntelliJ needs the start
+            parameter changed, until
             <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> is fixed.
             Change the outermost build’s, so that it also works in an
             <a href="#included-builds">included build</a>.
@@ -1406,7 +1354,7 @@
         request.
       </p>
 
-      <h3 id="build">Step 2: nothing builds the jar</h3>
+      <h3 id="build">A sync doesn’t build the jar</h3>
       <p class="note t">
         Gradle knows which task makes a file, but only runs it when another task needs the file. A
         sync just asks for paths, so nothing runs (<a
@@ -1573,7 +1521,7 @@
         </div>
       </dl>
 
-      <h3 id="sources-intellij">Step 3 in IntelliJ: only a module’s sources are kept</h3>
+      <h3 id="sources-intellij">IntelliJ only keeps a module’s sources</h3>
       <p class="note t">
         IntelliJ asks Gradle for sources as variants since
         <a
@@ -1692,7 +1640,7 @@
         </div>
       </dl>
 
-      <h3 id="eclipse">Steps 1 and 3 in Eclipse: Gradle makes the list</h3>
+      <h3 id="eclipse">Eclipse gets its list from Gradle</h3>
       <p class="note t">
         Gradle’s <code>eclipse</code> plugin makes Eclipse’s list from the project’s configurations,
         and looks up sources itself, with an
@@ -1955,7 +1903,7 @@
             changes the jars as it looks them up. A transform can change existing sources or
             generate them. But the IDE has to ask for the transformed sources, and neither does (<a
               href="#sources-transform"
-              >step 3</a
+              >details</a
             >). A transform can’t add sources to a library that offers none: Gradle picks the
             variant first and transforms second, so a sources variant has to exist (<a
               href="https://tiffanybemish.dev/2025/09/10/artifact-transforms.html"
@@ -2385,8 +2333,8 @@
               >
             </th>
             <td>
-              Step 2: the start parameter and sync tasks. Step 3: one merged jar during an IntelliJ
-              sync, and the classpath hook. Step 1 in Eclipse: the same hook.
+              To run the tasks: the start parameter and sync tasks. For the sources: one merged jar
+              during an IntelliJ sync, and the classpath hook in Eclipse, which also adds the jar.
             </td>
             <td class="half" data-l="IntelliJ">
               <b class="s c"><i></i>One click</b>
@@ -2422,8 +2370,8 @@
               >
             </th>
             <td>
-              The empty jars and an empty dependency that tells Gradle which task makes them. Step
-              2: the start parameter and sync tasks. Nothing for the sources.
+              The empty jars and an empty dependency that tells Gradle which task makes them. To run
+              the task: the start parameter and sync tasks. Nothing for the sources.
             </td>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>
@@ -2441,7 +2389,7 @@
                 ForgeGradle 7.</small
               >
             </th>
-            <td>Nothing. There’s no task, so step 2 has nothing to do.</td>
+            <td>Nothing, as there’s no task to run.</td>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>
             </td>
@@ -2460,8 +2408,7 @@
               >
             </th>
             <td>
-              Step 3: the bundling trick and the classpath hook. No task, so step 2 has nothing to
-              do.
+              For the sources: the bundling trick and the classpath hook. There’s no task to run.
             </td>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>Needs 2026.3 and no Ivy repository.
@@ -2619,11 +2566,11 @@
             <th scope="row">Minecraft as a source set</th>
             <td data-l="What happens">
               The decompiled sources become a source set of the mod’s project, and Gradle compiles
-              them. There is no jar to attach sources to, so step 3 is gone in both IDEs: they show
-              Minecraft as code of the project (<a
+              them. There is no jar to attach sources to: both IDEs show Minecraft as code of the
+              project (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/sourceset-synced"
                 ><code>sourceset-synced</code></a
-              >). Step 2 stays, as a task still has to make the sources (<a
+              >). The sync still has to run a task, which makes the sources (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/sourceset"
                 ><code>sourceset</code></a
               >). But decompiled code has to be patched until it compiles, every build compiles it,
@@ -2764,7 +2711,7 @@
               >Why Is My Artifact Transform Failing?</a
             >
             explains why a transform needs an existing variant to start from, and how to ask for the
-            sources of every jar on a classpath, which is what step 3 should be.
+            sources of every jar on a classpath, which is what an IDE should do.
             <a href="https://tiffanybemish.dev/2025/09/14/custom-repository-formats.html"
               >Custom Repository Metadata Formats</a
             >
@@ -2819,7 +2766,8 @@
         <div>
           <dt>Local files in Eclipse</dt>
           <dd>
-            The oldest form of step 3. In <a href="https://discuss.gradle.org/t/18414">2016</a> and
+            The oldest form of this problem. In
+            <a href="https://discuss.gradle.org/t/18414">2016</a> and
             <a href="https://discuss.gradle.org/t/35670">2020</a>, the answer on Gradle’s forum was
             a folder in Maven layout, so that the file becomes a module. In the first, a Gradle
             developer added that the classpath hook would soon be able to set sources.
