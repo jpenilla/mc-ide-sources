@@ -42,7 +42,8 @@ if (fixedIntelliJ) runOnIntelliJSync("minecraftClasses", "minecraftSources") els
 eclipse.synchronizationTasks("minecraftClasses", "minecraftSources")
 
 // WORKAROUND for gradle#40282: Gradle leaves a project's own jars out of Eclipse's list, so add them.
-eclipse.classpath.file.whenMerged {
+// tools/check-patched-gradle.sh sets this property to check that a fixed Gradle doesn't need it.
+if (!providers.gradleProperty("gradleListsProjectJars").orNull.toBoolean()) eclipse.classpath.file.whenMerged {
     this as Classpath
     entries.add(Library(fileReference(jar.get().asFile)).apply { sourcePath = fileReference(sources.get().asFile) })
 }

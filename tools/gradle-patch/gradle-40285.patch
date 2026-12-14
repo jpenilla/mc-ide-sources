@@ -1,0 +1,80 @@
+diff --git a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
+index 176c0ad8..5e221157 100644
+--- a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
++++ b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
+@@ -159,12 +159,19 @@ public Class<EclipseRuntime> getParameterType() {
+     @Override
+     public Object buildAll(String modelName, EclipseRuntime eclipseRuntime, Project project) {
+         this.eclipseRuntime = eclipseRuntime;
++        projectOpenStatus = projectOpenStatus(eclipseRuntime, (ProjectInternal) project);
++
++        return buildAll(modelName, project);
++    }
++
++    /**
++     * Returns whether each project of the build tree that is in the Eclipse workspace is open, by its Eclipse name.
++     */
++    static Map<String, Boolean> projectOpenStatus(EclipseRuntime eclipseRuntime, ProjectInternal project) {
+         List<EclipseWorkspaceProject> projects = eclipseRuntime.getWorkspace().getProjects();
+         HashSet<EclipseWorkspaceProject> projectsInBuild = new HashSet<>(projects);
+         projectsInBuild.removeAll(gatherExternalProjects((ProjectInternal) project.getRootProject(), projects));
+-        projectOpenStatus = projectsInBuild.stream().collect(Collectors.toMap(EclipseWorkspaceProject::getName, EclipseModelBuilder::isProjectOpen, (a, b) -> a || b));
+-
+-        return buildAll(modelName, project);
++        return projectsInBuild.stream().collect(Collectors.toMap(EclipseWorkspaceProject::getName, EclipseModelBuilder::isProjectOpen, (a, b) -> a || b));
+     }
+ 
+     public static boolean isProjectOpen(EclipseWorkspaceProject project) {
+@@ -472,7 +479,7 @@ private static List<ProjectState> collectAllProjects(List<ProjectState> all, Gra
+         return all;
+     }
+ 
+-    private GradleInternal getRootBuild(GradleInternal gradle) {
++    private static GradleInternal getRootBuild(GradleInternal gradle) {
+         if (gradle.getParent() == null) {
+             return gradle;
+         }
+@@ -504,7 +511,7 @@ private List<String> calculateReservedProjectNames(ProjectInternal rootProject,
+         return reservedProjectNames;
+     }
+ 
+-    private List<EclipseWorkspaceProject> gatherExternalProjects(ProjectInternal rootProject, List<EclipseWorkspaceProject> projects) {
++    private static List<EclipseWorkspaceProject> gatherExternalProjects(ProjectInternal rootProject, List<EclipseWorkspaceProject> projects) {
+         // The eclipse workspace contains projects from root and included builds. Check projects from all builds
+         // so that models built for included builds do not consider projects from parent builds as external.
+         Set<File> gradleProjectLocations = collectAllProjects(new ArrayList<>(), getRootBuild(rootProject.getGradle()), new HashSet<>()).stream().map(p -> p.getProjectDir().getAbsoluteFile()).collect(Collectors.toSet());
+diff --git a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java
+index a32be9c6..12d5a556 100644
+--- a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java
++++ b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java
+@@ -27,7 +27,6 @@
+ import org.gradle.plugins.ide.eclipse.model.EclipseModel;
+ import org.gradle.plugins.ide.internal.tooling.eclipse.DefaultRunClosedProjectBuildDependencies;
+ import org.gradle.tooling.model.eclipse.EclipseRuntime;
+-import org.gradle.tooling.model.eclipse.EclipseWorkspaceProject;
+ import org.gradle.tooling.model.eclipse.RunClosedProjectBuildDependencies;
+ import org.gradle.plugins.ide.eclipse.model.internal.DefaultProjectModulePathResolver;
+ import org.gradle.plugins.ide.eclipse.model.internal.ProjectModulePathResolver;
+@@ -39,7 +38,6 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.stream.Collectors;
+ 
+ @NullMarked
+ public class RunBuildDependenciesTaskBuilder implements ParameterizedToolingModelBuilder<EclipseRuntime> {
+@@ -62,8 +60,12 @@ public Class<EclipseRuntime> getParameterType() {
+ 
+     @Override
+     public RunClosedProjectBuildDependencies buildAll(String modelName, EclipseRuntime eclipseRuntime, Project project) {
+-        this.projectOpenStatus = eclipseRuntime.getWorkspace().getProjects().stream()
+-            .collect(Collectors.toMap(EclipseWorkspaceProject::getName, EclipseModelBuilder::isProjectOpen, (a, b) -> a || b));
++        this.projectOpenStatus = EclipseModelBuilder.projectOpenStatus(eclipseRuntime, (ProjectInternal) project);
++        if (!projectOpenStatus.containsValue(false)) {
++            // Finding the build dependencies resolves the classpath of every project, and later models reuse that result.
++            // Don't do that before the synchronization tasks have run unless there is something to find.
++            return DefaultRunClosedProjectBuildDependencies.INSTANCE;
++        }
+ 
+         ProjectState rootProjectState = ((ProjectInternal) project.getRootProject()).getOwner();
+         this.modulePathResolver = EclipseModulePathGatherer.resolverFor(rootProjectState, intermediateToolingModelProvider);

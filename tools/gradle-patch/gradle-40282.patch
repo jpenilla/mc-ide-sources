@@ -1,0 +1,411 @@
+diff --git a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
+index 176c0ad8..f9d733e0 100644
+--- a/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
++++ b/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/EclipseModelBuilder.java
+@@ -54,6 +54,7 @@
+ import org.gradle.plugins.ide.eclipse.model.UnresolvedLibrary;
+ import org.gradle.plugins.ide.eclipse.model.internal.DefaultProjectModulePathResolver;
+ import org.gradle.plugins.ide.eclipse.model.internal.EclipseClasspathResolver;
++import org.gradle.plugins.ide.eclipse.model.internal.ProjectLibrary;
+ import org.gradle.plugins.ide.eclipse.model.internal.ProjectModulePathResolver;
+ import org.gradle.plugins.ide.internal.configurer.EclipseModelAwareUniqueProjectNameProvider;
+ import org.gradle.plugins.ide.internal.tooling.eclipse.DefaultAccessRule;
+@@ -341,6 +342,9 @@ public static ClasspathElements gatherClasspathElements(Map<String, Boolean> pro
+                     dependency = DefaultEclipseExternalDependency.createResolved(file, javadoc, source, moduleVersion, library.isExported(), createAttributes(library), createAccessRules(library));
+                 }
+                 classpathElements.getExternalDependencies().add(dependency);
++                if (entry instanceof ProjectLibrary && !projectOpenStatus.getOrDefault(((ProjectLibrary) entry).getProjectName(), true)) {
++                    classpathElements.getBuildDependencies().add(((ProjectLibrary) entry).getBuildDependencies());
++                }
+             } else if (entry instanceof ProjectDependency) {
+                 final ProjectDependency projectDependency = (ProjectDependency) entry;
+                 // By removing the leading "/", this is no longer a "path" as defined by Eclipse
+diff --git a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java
+index 605e0ae9..5a1d7604 100644
+--- a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java
++++ b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java
+@@ -46,6 +46,7 @@
+ import org.gradle.plugins.ide.internal.resolver.IdeDependencySet;
+ import org.gradle.plugins.ide.internal.resolver.IdeDependencyVisitor;
+ import org.gradle.plugins.ide.internal.resolver.UnresolvedIdeDependencyHandler;
++import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -54,7 +55,10 @@
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.List;
++import java.util.Objects;
+ import java.util.Set;
++import java.util.function.Function;
++import java.util.stream.Stream;
+ 
+ public class EclipseDependenciesCreator {
+     private static final Logger LOGGER = LoggerFactory.getLogger(EclipseDependenciesCreator.class);
+@@ -117,11 +121,7 @@ public void visitProjectDependency(ResolvedArtifactResult artifact, boolean test
+             if (isNotJar(artifact)) {
+                 return;
+             }
+-            ComponentArtifactIdentifier artifactId = artifact.getId();
+-            TaskDependencyContainer buildDependencies = null;
+-            if (artifactId instanceof ComponentArtifactMetadata) {
+-                buildDependencies = ((ComponentArtifactMetadata) artifactId).getBuildDependencies();
+-            }
++            TaskDependencyContainer buildDependencies = getBuildDependencies(artifact);
+             if (!asJavaModule) {
+                 Project artifactProject = project.findProject(componentIdentifier.getProjectPath());
+                 if (artifactProject != null) {
+@@ -131,6 +131,20 @@ public void visitProjectDependency(ResolvedArtifactResult artifact, boolean test
+             projects.add(projectDependencyBuilder.build(componentIdentifier, classpath.getFileReferenceFactory().fromFile(artifact.getFile()), buildDependencies, testDependency, asJavaModule));
+         }
+ 
++        @Override
++        public void visitProjectLibraryDependency(ResolvedArtifactResult artifact, Set<ResolvedArtifactResult> sources, boolean testDependency, boolean asJavaModule) {
++            File sourceFile = sources.isEmpty() ? null : sources.iterator().next().getFile();
++            String projectName = projectDependencyBuilder.determineTargetProjectName((ProjectComponentIdentifier) artifact.getId().getComponentIdentifier());
++            projects.add(createLibraryEntry(artifact.getFile(), sourceFile, null, classpath, null, pathToSourceSets, testDependency, asJavaModule, binary -> {
++                ProjectLibrary library = new ProjectLibrary(binary, projectName);
++                Stream.concat(Stream.of(artifact), sources.stream())
++                    .map(EclipseDependenciesCreator::getBuildDependencies)
++                    .filter(Objects::nonNull)
++                    .forEach(library::buildDependencies);
++                return library;
++            }));
++        }
++
+         @Override
+         public void visitModuleDependency(ResolvedArtifactResult artifact, Set<ResolvedArtifactResult> sources, Set<ResolvedArtifactResult> javaDoc, boolean testDependency, boolean asJavaModule) {
+             File sourceFile = sources.isEmpty() ? null : sources.iterator().next().getFile();
+@@ -210,14 +224,14 @@ private Collection<File> collectClasspathFiles(SourceSet sourceSet) {
+         }
+ 
+         private AbstractLibrary createLibraryEntry(File binary, File source, File javadoc, EclipseClasspath classpath, ModuleVersionIdentifier id, Multimap<String, String> pathToSourceSets, boolean testDependency, boolean asJavaModule) {
+-            return createLibraryEntry(binary, source, javadoc, classpath, id, pathToSourceSets, testDependency, asJavaModule, true);
++            return createLibraryEntry(binary, source, javadoc, classpath, id, pathToSourceSets, testDependency, asJavaModule, Library::new);
+         }
+ 
+         private AbstractLibrary createUnresolvedLibraryEntry(File binary, EclipseClasspath classpath, Multimap<String, String> pathToSourceSets, boolean testDependency, boolean asJavaModule) {
+-            return createLibraryEntry(binary, null, null, classpath, null, pathToSourceSets, testDependency, asJavaModule, false);
++            return createLibraryEntry(binary, null, null, classpath, null, pathToSourceSets, testDependency, asJavaModule, UnresolvedLibrary::new);
+         }
+ 
+-        private AbstractLibrary createLibraryEntry(File binary, File source, File javadoc, EclipseClasspath classpath, ModuleVersionIdentifier id, Multimap<String, String> pathToSourceSets, boolean testDependency, boolean asJavaModule, boolean resolved) {
++        private AbstractLibrary createLibraryEntry(File binary, File source, File javadoc, EclipseClasspath classpath, ModuleVersionIdentifier id, Multimap<String, String> pathToSourceSets, boolean testDependency, boolean asJavaModule, Function<FileReference, AbstractLibrary> factory) {
+             FileReferenceFactory referenceFactory = classpath.getFileReferenceFactory();
+ 
+             FileReference binaryRef = referenceFactory.fromFile(binary);
+@@ -227,10 +241,8 @@ private AbstractLibrary createLibraryEntry(File binary, File source, File javado
+             final AbstractLibrary out;
+             if (binaryRef.isRelativeToPathVariable()) {
+                 out = new Variable(binaryRef);
+-            } else if (resolved) {
+-                out = new Library(binaryRef);
+             } else {
+-                out = new UnresolvedLibrary(binaryRef);
++                out = factory.apply(binaryRef);
+             }
+ 
+             out.setJavadocPath(javadocRef);
+@@ -255,6 +267,11 @@ private AbstractLibrary createLibraryEntry(File binary, File source, File javado
+         }
+     }
+ 
++    private static @Nullable TaskDependencyContainer getBuildDependencies(ResolvedArtifactResult artifact) {
++        ComponentArtifactIdentifier artifactId = artifact.getId();
++        return artifactId instanceof ComponentArtifactMetadata ? ((ComponentArtifactMetadata) artifactId).getBuildDependencies() : null;
++    }
++
+     private static boolean isNotJar(ResolvedArtifactResult artifact) {
+         LibraryElements libraryElements = artifact.getVariant().getAttributes().getAttribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE);
+         return libraryElements == null
+diff --git a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/ProjectLibrary.java b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/ProjectLibrary.java
+new file mode 100644
+index 00000000..9572dfa3
+--- /dev/null
++++ b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/ProjectLibrary.java
+@@ -0,0 +1,54 @@
++/*
++ * Copyright 2026 the original author or authors.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package org.gradle.plugins.ide.eclipse.model.internal;
++
++import org.gradle.api.internal.tasks.DefaultTaskDependency;
++import org.gradle.api.tasks.TaskDependency;
++import org.gradle.plugins.ide.eclipse.model.FileReference;
++import org.gradle.plugins.ide.eclipse.model.Library;
++import org.jspecify.annotations.NullMarked;
++
++/**
++ * A library that is built by a project, but not from its source sets.
++ */
++@NullMarked
++public class ProjectLibrary extends Library {
++    private final String projectName;
++    private final DefaultTaskDependency buildDependencies = new DefaultTaskDependency();
++
++    public ProjectLibrary(FileReference library, String projectName) {
++        super(library);
++        this.projectName = projectName;
++    }
++
++    /**
++     * The name of the Eclipse project that builds this library.
++     */
++    public String getProjectName() {
++        return projectName;
++    }
++
++    /**
++     * The tasks that build this library and its sources.
++     */
++    public TaskDependency getBuildDependencies() {
++        return buildDependencies;
++    }
++
++    void buildDependencies(Object... dependencies) {
++        buildDependencies.add(dependencies);
++    }
++}
+diff --git a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/WtpClasspathAttributeSupport.java b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/WtpClasspathAttributeSupport.java
+index fcce51e4..957fa325 100644
+--- a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/WtpClasspathAttributeSupport.java
++++ b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/WtpClasspathAttributeSupport.java
+@@ -131,6 +131,11 @@ public void visitProjectDependency(ResolvedArtifactResult artifact, boolean test
+ 
+         }
+ 
++        @Override
++        public void visitProjectLibraryDependency(ResolvedArtifactResult artifact, Set<ResolvedArtifactResult> sources, boolean testDependency, boolean asJavaModule) {
++            files.add(artifact.getFile());
++        }
++
+         @Override
+         public void visitModuleDependency(ResolvedArtifactResult artifact, Set<ResolvedArtifactResult> sources, Set<ResolvedArtifactResult> javaDoc, boolean testDependency, boolean asJavaModule) {
+             files.add(artifact.getFile());
+diff --git a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencySet.java b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencySet.java
+index 56de8b6a..88af1645 100644
+--- a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencySet.java
++++ b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencySet.java
+@@ -16,6 +16,7 @@
+ package org.gradle.plugins.ide.internal.resolver;
+ 
+ import com.google.common.collect.HashBasedTable;
++import com.google.common.collect.ImmutableSetMultimap;
+ import com.google.common.collect.Iterables;
+ import com.google.common.collect.MultimapBuilder;
+ import com.google.common.collect.SetMultimap;
+@@ -34,10 +35,18 @@
+ import org.gradle.api.artifacts.result.ComponentArtifactsResult;
+ import org.gradle.api.artifacts.result.ResolvedArtifactResult;
+ import org.gradle.api.artifacts.result.UnresolvedDependencyResult;
++import org.gradle.api.attributes.Attribute;
++import org.gradle.api.attributes.AttributeContainer;
++import org.gradle.api.attributes.Category;
++import org.gradle.api.attributes.DocsType;
++import org.gradle.api.attributes.LibraryElements;
++import org.gradle.api.attributes.Usage;
++import org.gradle.api.capabilities.Capability;
+ import org.gradle.api.component.Artifact;
+ import org.gradle.api.internal.artifacts.DependencyManagementParameters;
+ import org.gradle.api.internal.artifacts.DependencyManagementServices;
+ import org.gradle.api.internal.artifacts.query.ArtifactResolutionQueryFactory;
++import org.gradle.api.model.ObjectFactory;
+ import org.gradle.api.specs.Spec;
+ import org.gradle.api.specs.Specs;
+ import org.gradle.internal.Describables;
+@@ -52,13 +61,17 @@
+ import javax.inject.Inject;
+ import java.io.File;
+ import java.util.ArrayList;
++import java.util.Arrays;
+ import java.util.Collection;
+ import java.util.Collections;
++import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.LinkedHashMap;
+ import java.util.LinkedHashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
++import java.util.stream.Collectors;
+ 
+ import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_API;
+ import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_TEST_KIT;
+@@ -75,15 +88,18 @@ public class IdeDependencySet {
+     private final JavaModuleDetector javaModuleDetector;
+     private final ArtifactResolutionQueryFactory resolutionQueryFactory;
+     private final GradleApiSourcesResolver gradleApiSourcesResolver;
++    private final ObjectFactory objectFactory;
+ 
+     @Inject
+     public IdeDependencySet(
+         JavaModuleDetector javaModuleDetector,
+         ArtifactResolutionQueryFactory resolutionQueryFactory,
+-        DependencyManagementServices dependencyManagementServices
++        DependencyManagementServices dependencyManagementServices,
++        ObjectFactory objectFactory
+     ) {
+         this.javaModuleDetector = javaModuleDetector;
+         this.resolutionQueryFactory = resolutionQueryFactory;
++        this.objectFactory = objectFactory;
+         this.gradleApiSourcesResolver = new GradleApiSourcesResolver(
+             dependencyManagementServices.newDetachedResolver(DependencyManagementParameters.forDetachedJvmEnvironment(Describables.of("Gradle API Sources")))
+         );
+@@ -124,6 +140,7 @@ private class IdeDependencyResult {
+ 
+         private final Map<ComponentArtifactIdentifier, ResolvedArtifactResult> resolvedArtifacts = new LinkedHashMap<>();
+         private final SetMultimap<ComponentArtifactIdentifier, Configuration> configurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
++        private final Map<ComponentArtifactIdentifier, Set<ResolvedArtifactResult>> sourcesOfProjectLibraries = new HashMap<>();
+         private final Map<ComponentSelector, UnresolvedDependencyResult> unresolvedDependencies = new LinkedHashMap<>();
+         private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> auxiliaryArtifacts = HashBasedTable.create();
+ 
+@@ -149,6 +166,7 @@ private void resolvePlusConfigurations(IdeDependencyVisitor visitor) {
+                     resolvedArtifacts.put(resolvedArtifact.getId(), resolvedArtifact);
+                     configurations.put(resolvedArtifact.getId(), configuration);
+                 }
++                collectProjectLibraries(configuration, artifacts, visitor);
+                 if (artifacts.getFailures().isEmpty()) {
+                     continue;
+                 }
+@@ -174,6 +192,58 @@ private void resolveMinusConfigurations(IdeDependencyVisitor visitor) {
+             }
+         }
+ 
++        /**
++         * Finds the jars that a project offers under a capability of its own, when no variant with that capability
++         * offers class directories. Variants of source sets do, so these jars are built from something else.
++         */
++        private void collectProjectLibraries(Configuration configuration, ArtifactCollection artifacts, IdeDependencyVisitor visitor) {
++            List<ResolvedArtifactResult> jars = new ArrayList<>();
++            for (ResolvedArtifactResult artifact : artifacts) {
++                if (isJar(artifact) && hasOwnCapability(artifact)) {
++                    jars.add(artifact);
++                }
++            }
++            if (jars.isEmpty()) {
++                return;
++            }
++
++            // The runtime variant of a source set always offers class directories. The API variant may only offer the jar.
++            SetMultimap<List<Object>, ResolvedArtifactResult> classes = reselectVariants(configuration, jars, attributes -> {
++                attributes.attribute(Usage.USAGE_ATTRIBUTE, objectFactory.named(Usage.class, Usage.JAVA_RUNTIME));
++                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objectFactory.named(Category.class, Category.LIBRARY));
++                attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objectFactory.named(LibraryElements.class, LibraryElements.CLASSES));
++            });
++            jars.removeIf(jar -> classes.get(variantOf(jar)).stream().anyMatch(artifact -> !isJar(artifact)));
++            if (jars.isEmpty()) {
++                return;
++            }
++
++            // Starts from the attributes of the configuration, so that sources get the same artifact transforms as the jar.
++            SetMultimap<List<Object>, ResolvedArtifactResult> sources = !shouldDownloadSources(visitor) ? ImmutableSetMultimap.of() : reselectVariants(configuration, jars, attributes -> {
++                copyAttributes(configuration.getAttributes(), attributes);
++                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objectFactory.named(Category.class, Category.DOCUMENTATION));
++                attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objectFactory.named(DocsType.class, DocsType.SOURCES));
++            });
++            for (ResolvedArtifactResult jar : jars) {
++                sourcesOfProjectLibraries.put(jar.getId(), sources.get(variantOf(jar)));
++            }
++        }
++
++        private SetMultimap<List<Object>, ResolvedArtifactResult> reselectVariants(Configuration configuration, List<ResolvedArtifactResult> jars, Action<AttributeContainer> attributes) {
++            Set<ComponentIdentifier> components = jars.stream().map(jar -> jar.getId().getComponentIdentifier()).collect(Collectors.toSet());
++            ArtifactCollection artifacts = configuration.getIncoming().artifactView(viewConfiguration -> {
++                viewConfiguration.withVariantReselection();
++                viewConfiguration.lenient(true);
++                viewConfiguration.componentFilter(components::contains);
++                viewConfiguration.attributes(attributes);
++            }).getArtifacts();
++            SetMultimap<List<Object>, ResolvedArtifactResult> result = MultimapBuilder.hashKeys().linkedHashSetValues().build();
++            for (ResolvedArtifactResult artifact : artifacts) {
++                result.put(variantOf(artifact), artifact);
++            }
++            return result;
++        }
++
+         private ArtifactCollection getResolvedArtifacts(Configuration configuration, final IdeDependencyVisitor visitor) {
+             return configuration.getIncoming().artifactView(new Action<ArtifactView.ViewConfiguration>() {
+                 @Override
+@@ -256,7 +326,9 @@ private void visitArtifacts(IdeDependencyVisitor visitor) {
+                 ComponentIdentifier componentIdentifier = artifact.getId().getComponentIdentifier();
+                 boolean testOnly = isTestConfiguration(configurations.get(artifact.getId()));
+                 boolean asModule = isModule(testOnly, artifact.getFile(), inferModulePath);
+-                if (componentIdentifier instanceof ProjectComponentIdentifier) {
++                if (sourcesOfProjectLibraries.containsKey(artifact.getId())) {
++                    visitor.visitProjectLibraryDependency(artifact, sourcesOfProjectLibraries.get(artifact.getId()), testOnly, asModule);
++                } else if (componentIdentifier instanceof ProjectComponentIdentifier) {
+                     visitor.visitProjectDependency(artifact, testOnly, asModule);
+                 } else {
+                     if (componentIdentifier instanceof ModuleComponentIdentifier) {
+@@ -296,6 +368,38 @@ private boolean isModule(boolean testOnly, File artifact, boolean inferModulePat
+         return javaModuleDetector.isModule(inferModulePath && !testOnly, artifact);
+     }
+ 
++    /**
++     * Identifies what a variant is a variant of: its component and its capabilities.
++     */
++    private static List<Object> variantOf(ResolvedArtifactResult artifact) {
++        Set<String> capabilities = new HashSet<>();
++        for (Capability capability : artifact.getVariant().getCapabilities()) {
++            capabilities.add(capability.getGroup() + ":" + capability.getName());
++        }
++        return Arrays.asList(artifact.getId().getComponentIdentifier(), capabilities);
++    }
++
++    /**
++     * Whether the artifact belongs to a project, but not to its default capability, which is named after the project.
++     */
++    private static boolean hasOwnCapability(ResolvedArtifactResult artifact) {
++        ComponentIdentifier componentIdentifier = artifact.getId().getComponentIdentifier();
++        return componentIdentifier instanceof ProjectComponentIdentifier
++            && artifact.getVariant().getCapabilities().stream().noneMatch(capability -> capability.getName().equals(((ProjectComponentIdentifier) componentIdentifier).getProjectName()));
++    }
++
++    private static boolean isJar(ResolvedArtifactResult artifact) {
++        LibraryElements libraryElements = artifact.getVariant().getAttributes().getAttribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE);
++        return libraryElements != null && libraryElements.getName().equals(LibraryElements.JAR);
++    }
++
++    @SuppressWarnings("unchecked")
++    private static void copyAttributes(AttributeContainer from, AttributeContainer to) {
++        for (Attribute<?> attribute : from.keySet()) {
++            to.attribute((Attribute<Object>) attribute, from.getAttribute(attribute));
++        }
++    }
++
+     private static boolean isLocalGroovyDependency(ResolvedArtifactResult artifact) {
+         String artifactFileName = artifact.getFile().getName();
+         String componentIdentifier = artifact.getId().getComponentIdentifier().getDisplayName();
+diff --git a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencyVisitor.java b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencyVisitor.java
+index 320ce599..a466bbbc 100644
+--- a/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencyVisitor.java
++++ b/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencyVisitor.java
+@@ -48,6 +48,15 @@ public interface IdeDependencyVisitor {
+      */
+     void visitProjectDependency(ResolvedArtifactResult artifact, boolean testDependency, boolean asJavaModule);
+ 
++    /**
++     * The dependency points to a jar built by a project, possibly the current one, but not from any of its source sets.
++     * The component identifier is guaranteed to be a {@link org.gradle.api.artifacts.component.ProjectComponentIdentifier}.
++     * The source locations may be empty, but never null.
++     */
++    default void visitProjectLibraryDependency(ResolvedArtifactResult artifact, Set<ResolvedArtifactResult> sources, boolean testDependency, boolean asJavaModule) {
++        visitProjectDependency(artifact, testDependency, asJavaModule);
++    }
++
+     /**
+      * The dependency points to an external module.
+      * The component identifier is guaranteed to be a {@link org.gradle.api.artifacts.component.ModuleComponentIdentifier}.

@@ -32,6 +32,6 @@ jars() {
   done
   find "$setups/inc" -maxdepth 2 -name build -type d -not -path '*/build-logic/*' -exec rm -rf {} +
 }
-"$root/tools/check-intellij.sh"; jars
+[ -n "$GRADLE_INSTALLATION" ] || { "$root/tools/check-intellij.sh"; jars; } # check-patched-gradle.sh only needs Eclipse
 "$root/tools/check-eclipse.sh"; jars
 rm -rf "$setups"

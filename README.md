@@ -64,6 +64,21 @@ BUILD=prototypes tools/check-patched-intellij.sh   # the prototypes, which then 
 
 This copies your IntelliJ to `.cache/intellij-patched`, downloads the source files it needs for its build from GitHub, applies the patches, compiles them into the copy, and runs the checks in it. Your IntelliJ isn't changed. The patches are for 2026.3.0.1 (build 263.7307.353) and may not apply to other versions.
 
+## A fixed Gradle
+
+`tools/gradle-patch` has rough patches for Gradle 9.9.4, to see what Eclipse shows once these are fixed:
+
+- `gradle-40282.patch` lists a project's generated jar as a library, with its sources ([gradle#40282](https://github.com/gradle/gradle/issues/40282)).
+- `gradle-40285.patch` runs the sync tasks before the classpath is resolved ([gradle#40285](https://github.com/gradle/gradle/issues/40285)), unless a project of the build is closed in Eclipse.
+- `included-builds.patch` runs the sync tasks of included builds too ([buildship#1038](https://github.com/eclipse-buildship/buildship/issues/1038)).
+
+```sh
+tools/check-patched-gradle.sh                    # the setups
+BUILD=prototypes tools/check-patched-gradle.sh   # the prototypes, where variants then uses no classpath hook
+```
+
+This makes a patched copy of Gradle in `.cache/gradle-patched`, and runs the checks in Eclipse with it.
+
 ## Real plugins
 
 `plugins` has a small project for each real plugin, set up as its docs say. They're separate builds, and the script gives each its own Gradle home, so they can't affect each other.
