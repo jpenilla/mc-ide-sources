@@ -1000,9 +1000,9 @@
             <td data-l="How Minecraft gets there">
               The plugin writes a module with empty jars, so the lookup finds something. A task
               later replaces them with the real ones. Gradle doesn’t know the library comes from
-              that task, so the plugin adds a second dependency that says so: a plain file that
-              carries the task. In the prototype that file is empty, and in NeoGradle it’s the same
-              jar again.
+              that task, so the plugin adds a second dependency that says so. In NeoGradle that’s
+              the same jar again, as a plain file. In the prototype it only names the task and has
+              no files.
             </td>
             <td data-l="Real plugins">
               <a
@@ -2363,8 +2363,8 @@
               >
             </th>
             <td>
-              The empty jars and an empty plain file that tells Gradle which task makes them. To run
-              the task: the start parameter and sync tasks. Nothing for the sources.
+              The empty jars, and a dependency with no files that tells Gradle which task makes
+              them. To run the task: the start parameter and sync tasks. Nothing for the sources.
             </td>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>
@@ -2431,8 +2431,9 @@
         </tbody>
       </table>
       <p class="note t">
-        The results match <a href="#results">What each one gets today</a>, and
-        <a href="#patched">With the issues fixed</a>.
+        The results match <a href="#results">What each one gets today</a>.
+        <a href="#patched">With the issues fixed</a> has the results for
+        <code>variants</code> without its workarounds.
       </p>
       <h3 id="mods">Mods that use other mods</h3>
       <dl class="facts">
