@@ -114,23 +114,31 @@
       }
       .s i {
         flex: none;
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        border: 2px solid currentColor;
-      }
-      .y i {
+        width: 14px;
+        height: 14px;
         background: currentColor;
+        mask: var(--icon) center / contain no-repeat;
       }
+      /* A check: it works */
+      .y i {
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 7.5 5.5 11 12 3.5'/%3E%3C/svg%3E");
+      }
+      /* A pointer: you have to click */
+      .c i {
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='black' d='M3 1 12 7.6 8 8.2 10.2 12.4 8.4 13.3 6.2 9.1 3 11.8Z'/%3E%3C/svg%3E");
+      }
+      /* Not equal: the sources don’t match the classes */
       .h i {
-        background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 5h10M2 9h10M9.5 2 4.5 12'/%3E%3C/svg%3E");
       }
+      /* A dash: no sources */
+      .n i {
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 7h8'/%3E%3C/svg%3E");
+      }
+      /* A cross: Minecraft is missing */
       .m i {
-        border: 0;
-        border-radius: 0;
-        background:
-          linear-gradient(45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%),
-          linear-gradient(-45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%);
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 3l8 8M11 3l-8 8'/%3E%3C/svg%3E");
+        background: var(--hot);
       }
       .x {
         color: var(--dim);
@@ -601,17 +609,13 @@
         <div>
           <dt>What you see</dt>
           <dd>
-            <p>
-              The fuller the circle, the closer to the goal. A cross means your code doesn’t compile
-              in the IDE.
-            </p>
             <ul class="key">
               <li>
                 <b class="s y"><i></i>Sources</b
                 ><span>The plugin’s sources, with nothing to do.</span>
               </li>
               <li>
-                <b class="s h"><i></i>One click</b
+                <b class="s c"><i></i>One click</b
                 ><span>The sources, after one click on IntelliJ’s Attach Sources.</span>
               </li>
               <li>
@@ -1783,7 +1787,7 @@
           <tr>
             <th scope="row">With workarounds</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>With the task added to the start parameter, and
+              <b class="s c"><i></i>One click</b>With the task added to the start parameter, and
               <a href="#merged-jar">one merged jar</a> (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-workarounds"
                 >variants-self-workarounds</a
@@ -1828,7 +1832,7 @@
           <tr>
             <th scope="row">With workarounds</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>With the task added to the start parameter, and
+              <b class="s c"><i></i>One click</b>With the task added to the start parameter, and
               <a href="#merged-jar">one merged jar</a> (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-synced"
                 >file-merged-synced</a
@@ -2237,7 +2241,7 @@
             <th scope="row">ModDevGradle<small>2.0.150</small></th>
             <td>One task, createMinecraftArtifacts.</td>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>Its neoForgeIdeSync task is
+              <b class="s c"><i></i>One click</b>Its neoForgeIdeSync task is
               <a
                 href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L74"
                 >added to Gradle’s task list</a
@@ -2257,7 +2261,7 @@
             <th scope="row">paperweight-userdev<small>2.0.0-beta.24</small></th>
             <td>One task, paperweightUserdevSetup.</td>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>The task is
+              <b class="s c"><i></i>One click</b>The task is
               <a
                 href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/PaperweightUser.kt#L185-L190"
                 >added to Gradle’s task list</a
@@ -2344,7 +2348,7 @@
               sync, and the classpath hook. Step 1 in Eclipse: the same hook.
             </td>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>
+              <b class="s c"><i></i>One click</b>
             </td>
             <td class="half" data-l="Eclipse">
               <b class="s y"><i></i>Sources</b>
@@ -2361,7 +2365,7 @@
             </th>
             <td>The same, but its hook only sets the sources.</td>
             <td class="half" data-l="IntelliJ">
-              <b class="s h"><i></i>One click</b>
+              <b class="s c"><i></i>One click</b>
             </td>
             <td class="half" data-l="Eclipse">
               <b class="s y"><i></i>Sources</b>
