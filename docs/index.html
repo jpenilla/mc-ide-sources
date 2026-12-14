@@ -823,9 +823,8 @@
       </table>
       <p class="note t">
         <b>Each kind has one “no”, and each in a different place.</b> A module can’t come from a
-        task, even if its repository is a folder on your disk. A plain file has no sources, whatever
-        made it. A project output has both, but the IDEs aren’t there yet. Every approach on this
-        page is a way to live with one of these.
+        task. A plain file has no sources. A project output has both, but the IDEs aren’t there yet.
+        Every approach on this page is a way to live with one of these.
       </p>
 
       <h3 id="map">What each IDE does with it</h3>
@@ -833,10 +832,10 @@
         IntelliJ runs its own code inside Gradle and reads each classpath itself. Eclipse’s Gradle
         support, Buildship, gets a finished list from Gradle’s <code>eclipse</code> plugin, so
         what’s missing in Eclipse is mostly Gradle’s to fix. The table shows what you see if a
-        plugin adds nothing. The first four rows go by kind, once the jar exists. The last row is a
-        separate question: a jar that a task makes, of either kind that allows it, until the task
-        has run. Each gap has a workaround that plugins use today, and most have an issue that would
-        close it. <a href="#gaps">In the way</a> has the details.
+        plugin adds nothing. The first four rows go by kind, once the jar exists. The last is a
+        separate question: any jar that a task makes, until the task has run. Each gap has a
+        workaround that plugins use today, and most have an issue that would close it.
+        <a href="#gaps">In the way</a> has the details.
       </p>
       <table class="map">
         <colgroup>
@@ -952,8 +951,7 @@
       <p class="note t">
         An approach is a kind of jar, plus what the plugin does about that kind’s “no”. A module
         can’t come from a task, so there are three ways to get one anyway. The other two kinds have
-        one approach each, which makes five. Their names, in the first column, are used from here
-        on. Each has a
+        one approach each, which makes five. Their names are used from here on. Each has a
         <a href="#prototypes">prototype</a> that uses real Minecraft.
       </p>
       <table class="five">
@@ -1060,7 +1058,7 @@
         </tbody>
       </table>
       <p class="note t">
-        <b>The code.</b> No plugin uses Project dependency yet. The
+        <b>The code for Project dependency.</b> The
         <a
           href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/variants/build.gradle.kts"
           ><code>variants</code></a
@@ -1189,8 +1187,8 @@
               </ul>
             </td>
             <td data-l="What stays for good">
-              Nothing but <a href="#sync-tasks">sync tasks</a> for Eclipse, and its IntelliJ
-              version.
+              Only naming its tasks for the sync: <a href="#sync-tasks">sync tasks</a> for Eclipse,
+              and the same kind of setting for IntelliJ.
             </td>
           </tr>
           <tr>
@@ -1282,6 +1280,15 @@
       <h2 id="picks"><a href="#picks">What to pick</a></h2>
       <dl class="facts picks">
         <div>
+          <dt>Today<small>File dependency</small></dt>
+          <dd>
+            One click in IntelliJ, and sources in Eclipse. It’s proven, as ModDevGradle and
+            paperweight-userdev already use it, and it takes the least to set up: its Eclipse hook
+            only sets the sources, and isn’t needed at all with one merged jar. What it can’t do is
+            lose its workarounds: Gradle has no way to say which sources belong to a plain file.
+          </dd>
+        </div>
+        <div>
           <dt>Long term<small>Project dependency</small></dt>
           <dd>
             <p>
@@ -1293,25 +1300,15 @@
             </p>
             <p>
               It already works today, with one workaround for the sources in each IDE: one merged
-              jar in IntelliJ, and the classpath hook in Eclipse. Each can be deleted when its issue
-              is fixed, and nothing else about the plugin changes:
+              jar in IntelliJ, and the classpath hook in Eclipse, which has to add Minecraft too. So
+              for now it shows the same as File dependency, and takes more to set up. Each
+              workaround can be deleted when its issue is fixed, and nothing else about the plugin
+              changes:
               <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a> for
               IntelliJ, and
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> for Eclipse.
               We <a href="#patched">tested both with patches</a>.
             </p>
-          </dd>
-        </div>
-        <div>
-          <dt>Today<small>File dependency</small></dt>
-          <dd>
-            In the IDEs you get the same as with Project dependency: one click in IntelliJ, and
-            sources in Eclipse. Until those two issues are fixed, Project dependency has no
-            advantage there, and takes more to set up. Its Eclipse hook has to add Minecraft and its
-            sources, while File dependency’s only sets the sources, or isn’t needed at all with one
-            merged jar. File dependency is also proven, as ModDevGradle and paperweight-userdev
-            already use it. What it can’t do is lose its workarounds: Gradle has no way to say which
-            sources belong to a plain file.
           </dd>
         </div>
         <div>
@@ -1327,9 +1324,8 @@
           <dt>Without a task<small>Finished module or Transformed module</small></dt>
           <dd>
             <p>
-              Both meet the goal in both IDEs today, with no click. Neither can use a file that a
-              task makes, because Gradle looks Minecraft up before any task runs. If that’s fine,
-              the choice is between these two:
+              Both meet the goal in both IDEs today. Neither can use a file that a task makes,
+              because Gradle looks Minecraft up before any task runs.
             </p>
             <p>
               <b>Finished module</b> needs no workarounds at all. But the plugin makes everything at
@@ -1611,8 +1607,13 @@
                 href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/ModDevArtifactsWorkflow.java#L188-L192"
                 >ModDevGradle</a
               >
-              do this. ModDevGradle and the prototypes only use it during a sync, so that builds
-              don’t have to wait for the sources (<a
+              do this.
+              <a
+                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IdeIntegration.java#L57"
+                >ModDevGradle</a
+              >
+              and the prototypes only use it during a sync, so that builds, IntelliJ’s included,
+              don’t have to make the sources (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-synced"
                 ><code>file-merged-synced</code></a
               >,
@@ -1762,6 +1763,15 @@
             <a href="https://github.com/eclipse-buildship/buildship/issues/981">buildship#981</a>.
           </dd>
         </div>
+        <div id="source-set-classpath">
+          <dt>Jars that are in no configuration</dt>
+          <dd>
+            A jar that a plugin adds straight to a source set’s classpath, and not to a
+            configuration, is listed by IntelliJ but not by Eclipse. That’s why Minecraft is missing
+            in Eclipse with Unimined and Cloche (<a href="#plugins">Plugins</a>). It’s a choice of
+            those plugins, not part of an approach.
+          </dd>
+        </div>
       </dl>
 
       <h3 id="modules">Modules, in detail</h3>
@@ -1828,15 +1838,6 @@
             and sets them. <b>Asked:</b>
             <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> and
             <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.
-          </dd>
-        </div>
-        <div id="source-set-classpath">
-          <dt>Jars that are in no configuration</dt>
-          <dd>
-            Gradle makes Eclipse’s list from configurations. A jar that a plugin adds straight to a
-            source set’s classpath is listed by IntelliJ but not by Eclipse. That’s why Minecraft is
-            missing in Eclipse with Unimined and Cloche (<a href="#plugins">Plugins</a>). It’s a
-            choice of those plugins, not part of an approach.
           </dd>
         </div>
       </dl>
@@ -2132,13 +2133,7 @@
           href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/plugin-resources/intellij.gradle.xml#L319"
           >on every sync</a
         >
-        by default, not when you open a class. A merged jar for IntelliJ holds the sources too, so
-        the prototypes and
-        <a
-          href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IdeIntegration.java#L57"
-          >ModDevGradle</a
-        >
-        only use it during a sync. Otherwise every build from IntelliJ would have to make them.
+        by default, not when you open a class.
       </p>
 
       <h2 id="plugins"><a href="#plugins">Plugins</a></h2>
@@ -2341,63 +2336,6 @@
           </tr>
         </thead>
         <tbody>
-          <tr id="prototype-variants">
-            <th scope="row">
-              Project dependency<small
-                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/variants"
-                  ><code>variants</code></a
-                >: a task makes the jars, and the project offers them to itself as “library” and
-                “sources”. No real plugin yet.</small
-              >
-            </th>
-            <td>
-              To run the tasks: the start parameter and sync tasks. For the sources: one merged jar
-              during an IntelliJ sync, and the classpath hook in Eclipse, which also adds the jar.
-            </td>
-            <td class="half" data-l="IntelliJ">
-              <b class="s c"><i></i>One click</b>
-            </td>
-            <td class="half" data-l="Eclipse">
-              <b class="s y"><i></i>Sources</b>
-            </td>
-          </tr>
-          <tr id="prototype-file">
-            <th scope="row">
-              File dependency<small
-                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/file"
-                  ><code>file</code></a
-                >: a task makes the jars, and the mod depends on the files. Like
-                ModDevGradle.</small
-              >
-            </th>
-            <td>The same, but its hook only sets the sources.</td>
-            <td class="half" data-l="IntelliJ">
-              <b class="s c"><i></i>One click</b>
-            </td>
-            <td class="half" data-l="Eclipse">
-              <b class="s y"><i></i>Sources</b>
-            </td>
-          </tr>
-          <tr id="prototype-filled">
-            <th scope="row">
-              Filled module<small
-                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/filled"
-                  ><code>filled</code></a
-                >: the plugin writes a module with empty jars, and a task fills them in. Like
-                NeoGradle.</small
-              >
-            </th>
-            <td>
-              The empty jars and an empty dependency that tells Gradle which task makes them. To run
-              the task: the start parameter and sync tasks. Nothing for the sources.
-            </td>
-            <td class="half" data-l="IntelliJ">
-              <b class="s y"><i></i>Sources</b>
-            </td>
-            <td class="half" data-l="Eclipse">
-              <b class="s y"><i></i>Sources</b>
-            </td>
-          </tr>
           <tr id="prototype-ready">
             <th scope="row">
               Finished module<small
@@ -2408,6 +2346,25 @@
               >
             </th>
             <td>Nothing, as there’s no task to run.</td>
+            <td class="half" data-l="IntelliJ">
+              <b class="s y"><i></i>Sources</b>
+            </td>
+            <td class="half" data-l="Eclipse">
+              <b class="s y"><i></i>Sources</b>
+            </td>
+          </tr>
+          <tr id="prototype-filled">
+            <th scope="row">
+              Filled module<small
+                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/filled"
+                  ><code>filled</code></a
+                >. Like NeoGradle.</small
+              >
+            </th>
+            <td>
+              The empty jars and an empty plain file that tells Gradle which task makes them. To run
+              the task: the start parameter and sync tasks. Nothing for the sources.
+            </td>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>
             </td>
@@ -2435,12 +2392,46 @@
               <b class="s y"><i></i>Sources</b>
             </td>
           </tr>
+          <tr id="prototype-variants">
+            <th scope="row">
+              Project dependency<small
+                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/variants"
+                  ><code>variants</code></a
+                >. No real plugin yet.</small
+              >
+            </th>
+            <td>
+              To run the tasks: the start parameter and sync tasks. For the sources: one merged jar
+              during an IntelliJ sync, and the classpath hook in Eclipse, which also adds the jar.
+            </td>
+            <td class="half" data-l="IntelliJ">
+              <b class="s c"><i></i>One click</b>
+            </td>
+            <td class="half" data-l="Eclipse">
+              <b class="s y"><i></i>Sources</b>
+            </td>
+          </tr>
+          <tr id="prototype-file">
+            <th scope="row">
+              File dependency<small
+                ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/file"
+                  ><code>file</code></a
+                >. Like ModDevGradle.</small
+              >
+            </th>
+            <td>The same, but its hook only sets the sources.</td>
+            <td class="half" data-l="IntelliJ">
+              <b class="s c"><i></i>One click</b>
+            </td>
+            <td class="half" data-l="Eclipse">
+              <b class="s y"><i></i>Sources</b>
+            </td>
+          </tr>
         </tbody>
       </table>
       <p class="note t">
-        The results match <a href="#results">What each one gets today</a>.
-        <a href="#patched">With the issues fixed</a>, Project dependency needs neither the merged
-        jar nor the hook, and no click.
+        The results match <a href="#results">What each one gets today</a>, and
+        <a href="#patched">With the issues fixed</a>.
       </p>
       <h3 id="mods">Mods that use other mods</h3>
       <dl class="facts">
@@ -2605,7 +2596,7 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">Module, made by a task without placeholders</th>
+            <th scope="row">A module that a task makes, without the empty jars</th>
             <td data-l="What happens">
               Gradle doesn’t know that a task makes the library, so it can look for it before the
               task has run. With the configuration cache on, a fresh build fails with “Could not
