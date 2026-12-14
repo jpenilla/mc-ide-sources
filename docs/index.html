@@ -492,8 +492,10 @@
         Gradle can offer a jar and its sources as two <b>variants</b> of the same thing, told apart
         by labels called attributes. IntelliJ finds sources that way. Eclipse gets its list of jars
         from Gradle, which still uses an older lookup that goes by file name. The IntelliJ and
-        Eclipse columns say whether the sources get attached once they exist. When a plugin makes
-        them is a separate choice (see <a href="#when">When to decompile</a>).
+        Eclipse columns say what you see once the jars exist: the <b>sources</b>, the sources after
+        <b>one click</b> on Attach Sources, <b>no sources</b>, so code the IDE decompiles itself, or
+        <b>Minecraft missing</b>, so errors in your code. When a plugin makes the sources is a
+        separate choice (see <a href="#when">When to decompile</a>).
       </p>
       <table>
         <colgroup>
@@ -531,7 +533,7 @@
             </th>
             <td>Prepared while Gradle configures, even if nothing needs Minecraft.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Gradle
+              <b class="s y"><i></i>Sources</b>Gradle
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/software/dependency-management/src/main/java/org/gradle/internal/component/external/model/JavaEcosystemVariantDerivationStrategy.java#L67-L79"
                 >makes up a sources variant</a
@@ -539,7 +541,7 @@
               from the <code>-sources.jar</code> name.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Gradle’s
+              <b class="s y"><i></i>Sources</b>Gradle’s
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/resolver/IdeDependencySet.java#L265"
                 >older lookup</a
@@ -570,10 +572,10 @@
               before any task runs.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same.
+              <b class="s y"><i></i>Sources</b>Same.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same.
+              <b class="s y"><i></i>Sources</b>Same.
             </td>
           </tr>
 
@@ -593,10 +595,10 @@
               task, so the plugin has to tell it, for compiling as well as for the sync.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Once the task has run.
+              <b class="s y"><i></i>Sources</b>Once the task has run.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same. If a transform is added, Minecraft is missing
+              <b class="s y"><i></i>Sources</b>Same. If a transform is added, Minecraft is missing
               on first open (<a href="#early-lookup">why</a>).
             </td>
           </tr>
@@ -624,7 +626,7 @@
               also make a project depend on itself.
             </td>
             <td>
-              <b class="s n"><i></i>Not yet</b>The same problem as a separate project (next row):
+              <b class="s n"><i></i>No sources</b>The same problem as a separate project (next row):
               IntelliJ
               <a
                 href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java#L116"
@@ -636,12 +638,12 @@
               >. For now, putting the sources in the classes jar too gets you one click.
             </td>
             <td>
-              <b class="s n"><i></i>No</b>Gradle
+              <b class="s n"><i></i>Minecraft missing</b>Gradle
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L111-L115"
                 >leaves a project’s own outputs out</a
               >
-              of Eclipse’s jar list, so the classes are missing too. Reported in
+              of Eclipse’s jar list. Reported in
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> and
               <a href="https://github.com/eclipse-buildship/buildship/issues/1368">buildship#1368</a
               >. For now, a classpath hook can add both jars.
@@ -651,7 +653,7 @@
             <th scope="row">On a separate project<small>No real plugin yet</small></th>
             <td>The same, but a second project such as <code>:minecraft</code> builds the jars.</td>
             <td>
-              <b class="s n"><i></i>Not yet</b>Finds the classes jar, but discards the sources
+              <b class="s n"><i></i>No sources</b>Finds the classes jar, but discards the sources
               because they come from a project. Reported in
               <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>. If two
               projects use the same jar and only one transforms it, both can get whichever version
@@ -660,11 +662,11 @@
               >).
             </td>
             <td>
-              <b class="s n"><i></i>No</b>Gradle
+              <b class="s n"><i></i>Minecraft missing</b>Gradle
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L130"
                 >gives Eclipse a link to the other project</a
-              >, not the jar, so the classes are missing too. Reported in
+              >, not the jar. Reported in
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>, and likely
               the same as a comment on
               <a
@@ -695,14 +697,15 @@
               <code>x-sources.jar</code> sits next to <code>x.jar</code>. Nothing connects them.
             </td>
             <td>
-              <b class="s n"><i></i>Manual</b>You use Choose Sources and pick the jar.
+              <b class="s n"><i></i>No sources</b>You can attach the jar by hand with Choose
+              Sources.
               <a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a> asks for
               one click, and
               <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> for it to
               be automatic.
             </td>
             <td>
-              <b class="s n"><i></i>No</b>You can’t attach the jar by hand either, because
+              <b class="s n"><i></i>No sources</b>You can’t attach the jar by hand either, because
               Buildship’s list of libraries is read-only.
               <a href="https://github.com/eclipse-buildship/buildship/issues/1195"
                 >buildship#1195</a
@@ -728,11 +731,11 @@
               Eclipse receives it, to add where the sources are.
             </td>
             <td>
-              <b class="s x"><i></i>Not available</b>IntelliJ’s import has no such hook for local
+              <b class="s x"><i></i>Eclipse only</b>IntelliJ’s import has no such hook for local
               files.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>The sources path is already in the list.
+              <b class="s y"><i></i>Sources</b>The sources path is already in the list.
             </td>
           </tr>
           <tr>
@@ -756,7 +759,7 @@
               Sources. You do that once, as long as the jar keeps its name.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Eclipse finds the sources inside the jar.
+              <b class="s y"><i></i>Sources</b>Eclipse finds the sources inside the jar.
             </td>
           </tr>
           <tr class="g">
@@ -768,7 +771,7 @@
             <th scope="row">With a .module file<small>Libraries using withSourcesJar()</small></th>
             <td>The file lists a sources variant.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Uses the listed variant. If the file doesn’t list
+              <b class="s y"><i></i>Sources</b>Uses the listed variant. If the file doesn’t list
               one, IntelliJ finds no sources, even if a <code>-sources.jar</code> was published.
               That’s correct: it should trust the metadata, and the library should fix what it
               publishes. Some reports in
@@ -776,7 +779,7 @@
               case.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>The same older lookup by name. It ignores what the
+              <b class="s y"><i></i>Sources</b>The same older lookup by name. It ignores what the
               .module file lists, so a library’s extra jars, such as test fixtures, get the main
               sources (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-extra-jar"
@@ -945,7 +948,7 @@
               one transform has to cover both, or the sources get changed twice after the fix.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>The transform runs during the sync. Needs
+              <b class="s y"><i></i>Sources</b>The transform runs during the sync. Needs
               <a
                 href="https://github.com/JetBrains/intellij-community/commit/90ffef33f8e21d665620d4ab372a6ecef3d079cd"
                 >two</a
@@ -966,8 +969,8 @@
               >).
             </td>
             <td>
-              <b class="s h"><i></i>Needs a classpath hook</b>The older lookup doesn’t run the
-              transform. An
+              <b class="s h"><i></i>Untransformed sources</b>Same as above: the older lookup doesn’t
+              run the transform. An
               <a
                 href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
                 >Eclipse classpath hook</a
@@ -1169,20 +1172,20 @@
             <th scope="row">Loom<small>1.20.2</small></th>
             <td>Makes the classes while Gradle configures, with a POM.</td>
             <td>
-              <b class="s h"><i></i>Classes only</b>Sources once you’ve run genSources.
+              <b class="s n"><i></i>No sources</b>Until you’ve run genSources.
             </td>
             <td>
-              <b class="s h"><i></i>Classes only</b>Same.
+              <b class="s n"><i></i>No sources</b>Same.
             </td>
           </tr>
           <tr>
             <th scope="row">VanillaGradle<small>0.3.2</small></th>
             <td>Makes the classes when Gradle looks up the dependency, with an Ivy file.</td>
             <td>
-              <b class="s h"><i></i>Classes only</b>Sources once you’ve run decompile.
+              <b class="s n"><i></i>No sources</b>Until you’ve run decompile.
             </td>
             <td>
-              <b class="s h"><i></i>Classes only</b>Same.
+              <b class="s n"><i></i>No sources</b>Same.
             </td>
           </tr>
           <tr>
@@ -1192,7 +1195,7 @@
               turns it into the classes.
             </td>
             <td>
-              <b class="s h"><i></i>Classes only</b>Sources once you’ve run genSources.
+              <b class="s n"><i></i>No sources</b>Until you’ve run genSources.
             </td>
             <td>
               <b class="s n"><i></i>Minecraft missing</b>It’s added to the source set’s classpath,
@@ -1242,7 +1245,7 @@
             <th scope="row">Cloche<small>0.19.16</small></th>
             <td>Tasks.</td>
             <td>
-              <b class="s n"><i></i>No sources</b>Also once built.
+              <b class="s n"><i></i>No sources</b>Even once built.
             </td>
             <td>
               <b class="s n"><i></i>Minecraft missing</b>Same reason as Unimined.
@@ -1316,19 +1319,19 @@
               classes and sources.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook adds the classes jar
-              and its sources.
+              <b class="s y"><i></i>Sources</b>Workaround: a classpath hook adds the classes jar and
+              its sources.
             </td>
           </tr>
           <tr>
             <th scope="row">Once fixed<small>Expected</small></th>
             <td>No workarounds. The task is still added to the sync.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Needs
+              <b class="s y"><i></i>Sources</b>Needs
               <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Needs
+              <b class="s y"><i></i>Sources</b>Needs
               <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>, which also
               covers
               <a
@@ -1353,7 +1356,7 @@
               sources.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook attaches the sources
+              <b class="s y"><i></i>Sources</b>Workaround: a classpath hook attaches the sources
               jar. The merged jar would work here too, but then every build has to make the sources.
             </td>
           </tr>
@@ -1361,11 +1364,11 @@
             <th scope="row">Once fixed<small>Expected</small></th>
             <td>No merged jar. The Eclipse hook stays, and the task is still added to the sync.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Needs
+              <b class="s y"><i></i>Sources</b>Needs
               <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same as today.
+              <b class="s y"><i></i>Sources</b>Same as today.
             </td>
           </tr>
           <tr class="g" id="prototype-filled">
@@ -1384,10 +1387,10 @@
               task added to the sync.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>No workaround for the sources.
+              <b class="s y"><i></i>Sources</b>No workaround for the sources.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>No workaround for the sources.
+              <b class="s y"><i></i>Sources</b>No workaround for the sources.
             </td>
           </tr>
           <tr class="g" id="prototype-ready">
@@ -1402,10 +1405,10 @@
             <th scope="row">Today</th>
             <td>Nothing else. There’s no task, so nothing to add to the sync.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>No workaround.
+              <b class="s y"><i></i>Sources</b>No workaround.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>No workaround.
+              <b class="s y"><i></i>Sources</b>No workaround.
             </td>
           </tr>
           <tr class="g" id="prototype-module">
@@ -1421,11 +1424,11 @@
             <th scope="row">Today</th>
             <td>Two workarounds for the transforms. No task, so nothing to add to the sync.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: the bundling trick, which needs 2026.3
+              <b class="s y"><i></i>Sources</b>Workaround: the bundling trick, which needs 2026.3
               and no Ivy repository.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook attaches the sources
+              <b class="s y"><i></i>Sources</b>Workaround: a classpath hook attaches the sources
               jar.
             </td>
           </tr>
@@ -1433,11 +1436,11 @@
             <th scope="row">Once fixed<small>Expected</small></th>
             <td>No bundling trick. The Eclipse hook stays.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Needs
+              <b class="s y"><i></i>Sources</b>Needs
               <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same as today.
+              <b class="s y"><i></i>Sources</b>Same as today.
               <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a> is open, but
               its draft fix doesn’t cover this.
             </td>
@@ -1887,7 +1890,7 @@
         is a small Gradle project that makes a tiny fake Minecraft jar and adds it the way a plugin
         would. Each was imported into IntelliJ 2026.3.0.1 and Eclipse 2026-12 with Gradle 9.9.4,
         with no window open, once fresh and once with the jars already there, and the IDE was asked
-        what it finds. “Not built” means the class was missing on a fresh import. “One click” means
+        what it finds. If the results differed, the first is the fresh one. “One click” means
         IntelliJ’s own check for offering Attach Sources passed. In the module-generated setups, the
         transform only stands in for a decompiler and finishes instantly. A real one would make the
         first sync slower.
@@ -1930,32 +1933,32 @@
           <tr>
             <th scope="row">module-pom</th>
             <td>Loom today</td>
-            <td>Sources attached</td>
-            <td>Sources attached</td>
+            <td>Sources</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">module-on-lookup</th>
             <td>VanillaGradle, but with the sources prepared at the same time</td>
-            <td>Sources attached</td>
-            <td>Sources attached</td>
+            <td>Sources</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">module-ivy</th>
             <td>module-on-lookup, with an Ivy file like VanillaGradle’s instead of a POM</td>
-            <td>Sources attached</td>
-            <td>Sources attached</td>
+            <td>Sources</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">module-filled</th>
             <td>NeoGradle, and the <a href="#prototype-filled">Filled module</a> prototype</td>
-            <td>Built and sources attached</td>
-            <td>Built and sources attached</td>
+            <td>Sources</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">module-by-task</th>
             <td>module-filled without the empty jars</td>
-            <td>Built and sources attached</td>
-            <td>Not built. Once built, sources attached.</td>
+            <td>Sources</td>
+            <td>Minecraft missing. Once built, sources.</td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>Project dependency</b></td>
@@ -1963,8 +1966,8 @@
           <tr>
             <th scope="row">variants-self</th>
             <td>No real plugin yet</td>
-            <td>Not built. Once built, classes but no sources.</td>
-            <td>Classes missing, even once built</td>
+            <td>Minecraft missing. Once built, no sources.</td>
+            <td>Minecraft missing, even once built</td>
           </tr>
           <tr>
             <th scope="row">variants-self-workarounds</th>
@@ -1974,32 +1977,34 @@
               variants-self, with sync hooks, a merged jar for IntelliJ and an Eclipse classpath
               hook.
             </td>
-            <td>Built, one click</td>
-            <td>Built and sources attached</td>
+            <td>One click</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">variants-self-transform</th>
             <td>No real plugin yet. variants-self, with a transform on the jars.</td>
-            <td>Not built. Once built, transformed classes but no sources.</td>
-            <td>Classes missing, even once built</td>
+            <td>Minecraft missing. Once built, transformed classes, no sources.</td>
+            <td>Minecraft missing, even once built</td>
           </tr>
           <tr>
             <th scope="row">variants-other</th>
             <td>The setup in IDEA-379056</td>
-            <td>Not built. Once built, classes but no sources.</td>
-            <td>Classes missing, even once built</td>
+            <td>Minecraft missing. Once built, no sources.</td>
+            <td>Minecraft missing, even once built</td>
           </tr>
           <tr>
             <th scope="row">variants-other-transform</th>
             <td>variants-other, with a transform on the jars</td>
-            <td>Not built. Once built, transformed classes but no sources.</td>
-            <td>Classes missing, even once built</td>
+            <td>Minecraft missing. Once built, transformed classes, no sources.</td>
+            <td>Minecraft missing, even once built</td>
           </tr>
           <tr>
             <th scope="row">variants-other-transform-shared</th>
             <td>The same, with a project that variants-other uses untransformed</td>
-            <td>Not built. Once built, the wrong classes: both get the untransformed jar.</td>
-            <td>Classes missing, even once built</td>
+            <td>
+              Minecraft missing. Once built, the wrong classes: both get the untransformed jar.
+            </td>
+            <td>Minecraft missing, even once built</td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>Local file</b></td>
@@ -2007,67 +2012,67 @@
           <tr>
             <th scope="row">file-sibling</th>
             <td>Loom PR #1690, without its sync hook</td>
-            <td>Not built. Once built, classes but no sources.</td>
-            <td>Not built. Once built, classes but no sources.</td>
+            <td>Minecraft missing. Once built, no sources.</td>
+            <td>Minecraft missing. Once built, no sources.</td>
           </tr>
           <tr>
             <th scope="row">file-sibling-transform</th>
             <td>file-sibling, with a transform on the jar</td>
-            <td>Not built. Once built, transformed classes but no sources.</td>
-            <td>Not built. Once built, classes but no sources.</td>
+            <td>Minecraft missing. Once built, transformed classes, no sources.</td>
+            <td>Minecraft missing. Once built, no sources.</td>
           </tr>
           <tr>
             <th scope="row">file-eclipse-hook</th>
             <td>ModDevGradle in Eclipse</td>
             <td>
-              Not built, as its sync hook is only for Eclipse. Once built, classes but no sources.
+              Minecraft missing, as its sync hook is only for Eclipse. Once built, no sources.
             </td>
-            <td>Built and sources attached</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">file-eclipse-hook-transform</th>
             <td>file-eclipse-hook, with a transform on both jars</td>
             <td>
-              Not built, as its sync hook is only for Eclipse. Once built, transformed classes but
-              no sources.
+              Minecraft missing, as its sync hook is only for Eclipse. Once built, transformed
+              classes, no sources.
             </td>
-            <td>Built and transformed sources attached</td>
+            <td>Transformed sources</td>
           </tr>
           <tr>
             <th scope="row">file-merged</th>
             <td>A merged jar with no sync hook</td>
-            <td>Not built. Once built, one click.</td>
-            <td>Not built. Once built, sources attached.</td>
+            <td>Minecraft missing. Once built, one click.</td>
+            <td>Minecraft missing. Once built, sources.</td>
           </tr>
           <tr>
             <th scope="row">file-merged-synced</th>
             <td>paperweight-userdev and ModDevGradle in IntelliJ</td>
-            <td>Built, one click</td>
-            <td>Built and sources attached</td>
+            <td>One click</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">file-merged-idea-task</th>
             <td>file-merged-synced, but IntelliJ runs the task because of its name</td>
-            <td>Built, one click</td>
-            <td>Built and sources attached</td>
+            <td>One click</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">file-merged-idea-ext</th>
             <td>file-merged-synced, but the gradle-idea-ext plugin runs the task after the sync</td>
-            <td>Built, one click</td>
-            <td>Built and sources attached</td>
+            <td>One click</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">file-merged-transform</th>
             <td>file-merged-synced, with a transform on the merged jar.</td>
-            <td>Built and transformed, one click</td>
-            <td>Built and transformed sources attached</td>
+            <td>One click, transformed</td>
+            <td>Transformed sources</td>
           </tr>
           <tr>
             <th scope="row">file-merged-from-transform</th>
             <td>A task merges the classes and sources that a transform made.</td>
-            <td>Built and transformed, one click</td>
-            <td>Built and transformed sources attached</td>
+            <td>One click</td>
+            <td>Transformed sources</td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>With a transform on a library</b></td>
@@ -2075,38 +2080,38 @@
           <tr>
             <th scope="row">module-transform</th>
             <td>Changes existing sources, the ideal way.</td>
-            <td>Original sources attached, not transformed ones</td>
-            <td>Original sources attached, not transformed ones</td>
+            <td>Untransformed sources</td>
+            <td>Untransformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-bundling</th>
             <td>The same, with the bundling trick</td>
-            <td>Transformed sources attached</td>
-            <td>Original sources attached, not transformed ones</td>
+            <td>Transformed sources</td>
+            <td>Untransformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-bundling-ivy</th>
             <td>The same, in a project that also has an Ivy repository</td>
-            <td>Original sources attached, not transformed ones</td>
-            <td>Original sources attached, not transformed ones</td>
+            <td>Untransformed sources</td>
+            <td>Untransformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-eclipse-hook</th>
             <td>The ideal way, with an Eclipse classpath hook</td>
-            <td>Original sources attached, not transformed ones</td>
-            <td>Transformed sources attached</td>
+            <td>Untransformed sources</td>
+            <td>Transformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-bundling-eclipse-hook</th>
             <td>The bundling trick, with an Eclipse classpath hook</td>
-            <td>Transformed sources attached</td>
-            <td>Transformed sources attached</td>
+            <td>Transformed sources</td>
+            <td>Transformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-bundling-shared</th>
             <td>module-transform-bundling, with a library that module-pom uses untransformed</td>
-            <td>Transformed sources attached. The two stay separate.</td>
-            <td>Original sources attached, not transformed ones</td>
+            <td>Transformed sources. The two stay separate.</td>
+            <td>Untransformed sources</td>
           </tr>
           <tr>
             <th scope="row">module-transform-dependencies</th>
@@ -2115,34 +2120,31 @@
               decompiler might. Gradle then makes one jar for compiling and another for running.
             </td>
             <td>
-              Original sources attached, not transformed ones. Both jars go in one library, used for
-              compiling and running.
+              Untransformed sources. Both jars go in one library, used for compiling and running.
               <a href="https://youtrack.jetbrains.com/issue/IDEA-258432">IDEA-258432</a> reported in
               2020 that it was only used for running, but that didn’t happen here.
             </td>
-            <td>
-              Original sources attached, not transformed ones. Only one of the two jars is listed.
-            </td>
+            <td>Untransformed sources. Only one of the two jars is listed.</td>
           </tr>
           <tr>
             <th scope="row">module-filled-transform</th>
             <td>
               module-filled, with a transform, the bundling trick and an Eclipse classpath hook
             </td>
-            <td>Built and transformed sources attached</td>
-            <td>Classes missing on a fresh import. Once built, transformed sources attached.</td>
+            <td>Transformed sources</td>
+            <td>Minecraft missing. Once built, transformed sources.</td>
           </tr>
           <tr>
             <th scope="row">module-remap</th>
             <td>Remapping mods, the ideal way. Two libraries with made-up names.</td>
-            <td>Remapped classes, but no sources</td>
-            <td>Original sources attached, not remapped ones</td>
+            <td>Remapped classes, no sources</td>
+            <td>Sources with the old names</td>
           </tr>
           <tr>
             <th scope="row">module-remap-workarounds</th>
             <td>The same, with the bundling trick and an Eclipse classpath hook</td>
-            <td>Remapped sources attached</td>
-            <td>Remapped sources attached</td>
+            <td>Remapped sources</td>
+            <td>Remapped sources</td>
           </tr>
           <tr>
             <th scope="row">module-generated</th>
@@ -2153,20 +2155,20 @@
           <tr>
             <th scope="row">module-generated-bundling</th>
             <td>The same, with the bundling trick</td>
-            <td>Generated sources attached</td>
+            <td>Generated sources</td>
             <td>No sources</td>
           </tr>
           <tr>
             <th scope="row">module-generated-eclipse-hook</th>
             <td>The ideal way, with an Eclipse classpath hook</td>
             <td>No sources</td>
-            <td>Generated sources attached</td>
+            <td>Generated sources</td>
           </tr>
           <tr>
             <th scope="row">module-generated-bundling-eclipse-hook</th>
             <td>The bundling trick, with an Eclipse classpath hook</td>
-            <td>Generated sources attached</td>
-            <td>Generated sources attached</td>
+            <td>Generated sources</td>
+            <td>Generated sources</td>
           </tr>
           <tr class="g">
             <td colspan="4"><b>For comparison</b> Normal published libraries.</td>
@@ -2174,20 +2176,20 @@
           <tr>
             <th scope="row">module-gmm</th>
             <td>A library using withSourcesJar()</td>
-            <td>Sources attached</td>
-            <td>Sources attached</td>
+            <td>Sources</td>
+            <td>Sources</td>
           </tr>
           <tr>
             <th scope="row">module-gmm-no-sources</th>
             <td>A library whose .module file leaves out its sources</td>
             <td>No sources, which is correct</td>
-            <td>Sources attached, found by name</td>
+            <td>Sources, found by name</td>
           </tr>
           <tr>
             <th scope="row">module-extra-jar</th>
             <td>A library with a second jar, which has its own sources jar</td>
-            <td>Sources attached</td>
-            <td>The main jar’s sources attached, not its own</td>
+            <td>Sources</td>
+            <td>The main jar’s sources, not its own</td>
           </tr>
         </tbody>
       </table>
