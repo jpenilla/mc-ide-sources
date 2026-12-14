@@ -1,30 +1,41 @@
-diff -ruN a/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java b/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
+diff --git a/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java b/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
+index e1b3ea196..13ed7a1d4 100644
 --- a/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
 +++ b/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java
-@@ -916,6 +916,10 @@
+@@ -916,6 +916,9 @@ public final class GradleProjectResolverUtil {
          for (File artifact : projectDependency.getProjectDependencyArtifacts()) {
            libraryDependencyData.getTarget().addPath(LibraryPathType.BINARY, artifact.getPath());
          }
-+        // IDEA-379056
 +        for (File sources : projectDependency.getProjectDependencyArtifactsSources()) {
 +          libraryDependencyData.getTarget().addPath(LibraryPathType.SOURCE, sources.getPath());
 +        }
  
          if (projectDependency.getProjectDependencyArtifacts().size() == 1) {
            projectDependency.getProjectDependencyArtifacts().stream()
-diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
+diff --git a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
+index 13476b6c6..b4f961a99 100644
 --- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
 +++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java
-@@ -229,7 +229,7 @@
+@@ -229,7 +229,8 @@ public final class GradleDependencyResolver {
          ComponentIdentifier componentIdentifier = artifact.getId().getComponentIdentifier();
          if (componentIdentifier instanceof ProjectComponentIdentifier) {
            ExternalDependency dependency = resolveProjectDependency(
 -            resolvedProjectDependencies, resolvedDependency, artifactFile, (ProjectComponentIdentifier)componentIdentifier
-+            resolvedProjectDependencies, resolvedDependency, artifactFile, (ProjectComponentIdentifier)componentIdentifier, auxiliaryArtifacts
++            resolvedProjectDependencies, resolvedDependency, artifactFile, (ProjectComponentIdentifier)componentIdentifier,
++            auxiliaryArtifacts
            );
            if (dependency != null) {
              artifactDependencies.add(dependency);
-@@ -296,7 +296,8 @@
+@@ -242,7 +243,7 @@ public final class GradleDependencyResolver {
+       }
+       if (artifacts.isEmpty()) {
+         ExternalDependency dependency = resolveFailedToTransformProjectDependency(
+-          resolvedProjectDependencies, resolvedDependency, transformedProjectDependenciesResultMap
++          resolvedProjectDependencies, resolvedDependency, transformedProjectDependenciesResultMap, auxiliaryArtifacts
+         );
+         if (dependency != null) {
+           artifactDependencies.add(dependency);
+@@ -296,7 +297,8 @@ public final class GradleDependencyResolver {
      @NotNull Map<String, DefaultExternalProjectDependency> resolvedProjectDependencies, // mutable
      @NotNull ResolvedDependency resolvedDependency,
      @NotNull File artifactFile,
@@ -34,44 +45,77 @@ diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl
    ) {
      String key = getProjectDependencyKey(resolvedDependency, projectComponentIdentifier);
      DefaultExternalProjectDependency cachedProjectDependency = resolvedProjectDependencies.get(key);
-@@ -306,7 +307,7 @@
+@@ -306,7 +308,7 @@ public final class GradleDependencyResolver {
        projectDependencyArtifacts.add(artifactFile);
        cachedProjectDependency.setProjectDependencyArtifacts(projectDependencyArtifacts);
        Set<File> artifactSources = new LinkedHashSet<>(cachedProjectDependency.getProjectDependencyArtifactsSources());
 -      artifactSources.addAll(mySourceSetArtifactIndex.findArtifactSources(artifactFile));
-+      artifactSources.addAll(findProjectArtifactSources(artifactFile, projectComponentIdentifier, auxiliaryArtifacts));
++      artifactSources.addAll(findProjectArtifactSources(projectComponentIdentifier, Collections.singleton(artifactFile), auxiliaryArtifacts));
        cachedProjectDependency.setProjectDependencyArtifactsSources(artifactSources);
        return null;
      }
-@@ -320,11 +321,23 @@
+@@ -320,11 +322,34 @@ public final class GradleDependencyResolver {
      projectDependency.setProjectPath(projectComponentIdentifier.getProjectPath());
      projectDependency.setConfigurationName(resolvedDependency.getConfiguration());
      projectDependency.setProjectDependencyArtifacts(Collections.singleton(artifactFile));
 -    projectDependency.setProjectDependencyArtifactsSources(mySourceSetArtifactIndex.findArtifactSources(artifactFile));
-+    projectDependency.setProjectDependencyArtifactsSources(findProjectArtifactSources(artifactFile, projectComponentIdentifier, auxiliaryArtifacts));
++    projectDependency.setProjectDependencyArtifactsSources(
++      findProjectArtifactSources(projectComponentIdentifier, Collections.singleton(artifactFile), auxiliaryArtifacts)
++    );
  
      return projectDependency;
    }
  
-+  // IDEA-379056: an artifact that no source set makes has no source directories, so use the project's sources variant
-+  private @NotNull Collection<File> findProjectArtifactSources(
-+    @NotNull File artifactFile,
-+    @NotNull ProjectComponentIdentifier projectComponentIdentifier,
++  /**
++   * An artifact of a source set has the source directories of this source set.
++   * Any other artifact has no source directories, so it gets the Sources variant of its project, as an external library does.
++   */
++  private @NotNull Set<File> findProjectArtifactSources(
++    @NotNull ComponentIdentifier componentIdentifier,
++    @NotNull Set<File> artifactFiles,
 +    @NotNull AuxiliaryConfigurationArtifacts auxiliaryArtifacts
 +  ) {
-+    Collection<File> sourceDirectories = mySourceSetArtifactIndex.findArtifactSources(artifactFile);
-+    if (!sourceDirectories.isEmpty()) return sourceDirectories;
-+    File sourcesFile = auxiliaryArtifacts.getSources(projectComponentIdentifier, artifactFile);
-+    return sourcesFile == null ? sourceDirectories : Collections.singleton(sourcesFile);
++    Set<File> artifactSources = new LinkedHashSet<>();
++    for (File artifactFile : artifactFiles) {
++      Set<File> sourceDirectories = mySourceSetArtifactIndex.findArtifactSources(artifactFile);
++      artifactSources.addAll(sourceDirectories);
++      File sourcesFile = sourceDirectories.isEmpty() ? auxiliaryArtifacts.getSources(componentIdentifier, artifactFile) : null;
++      if (sourcesFile != null) {
++        artifactSources.add(sourcesFile);
++      }
++    }
++    return artifactSources;
 +  }
 +
    private static @NotNull DefaultExternalLibraryDependency resolveLibraryDependency(
      @NotNull ResolvedArtifact artifact,
      @NotNull File artifactFile,
-diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+@@ -359,7 +384,8 @@ public final class GradleDependencyResolver {
+   private @Nullable ExternalProjectDependency resolveFailedToTransformProjectDependency(
+     @NotNull Map<String, DefaultExternalProjectDependency> resolvedProjectDependencies, // mutable
+     @NotNull ResolvedDependency resolvedDependency,
+-    @NotNull Map<ModuleVersionIdentifier, ResolvedDependencyResult> transformedProjectDependenciesResultMap
++    @NotNull Map<ModuleVersionIdentifier, ResolvedDependencyResult> transformedProjectDependenciesResultMap,
++    @NotNull AuxiliaryConfigurationArtifacts auxiliaryArtifacts
+   ) {
+     ModuleVersionIdentifier moduleVersionIdentifier = resolvedDependency.getModule().getId();
+     ResolvedDependencyResult resolvedDependencyResult = transformedProjectDependenciesResultMap.get(moduleVersionIdentifier);
+@@ -386,7 +412,9 @@ public final class GradleDependencyResolver {
+     if (configuration == null) return null;
+     Set<File> projectArtifacts = configuration.getArtifacts().getFiles().getFiles();
+     projectDependency.setProjectDependencyArtifacts(projectArtifacts);
+-    projectDependency.setProjectDependencyArtifactsSources(mySourceSetArtifactIndex.findArtifactSources(projectArtifacts));
++    projectDependency.setProjectDependencyArtifactsSources(
++      findProjectArtifactSources(resolvedDependencyResult.getSelected().getId(), projectArtifacts, auxiliaryArtifacts)
++    );
+ 
+     return projectDependency;
+   }
+diff --git a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
+index 6d7af35ff..f0d96ae5e 100644
 --- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
 +++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,7 @@ import org.gradle.api.artifacts.Configuration;
  import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
  import org.gradle.api.artifacts.component.ComponentIdentifier;
  import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -79,7 +123,7 @@ diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl
  import org.gradle.api.artifacts.result.ResolvedArtifactResult;
  import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
  import org.gradle.api.attributes.Bundling;
-@@ -113,7 +114,7 @@
+@@ -113,7 +114,7 @@ public class AuxiliaryArtifactResolverImpl implements AuxiliaryArtifactResolver
      for (ResolvedArtifactResult artifact : artifacts) {
        ComponentArtifactIdentifier identifier = artifact.getId();
        ComponentIdentifier componentIdentifier = identifier.getComponentIdentifier();
@@ -88,12 +132,32 @@ diff -ruN a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl
          File file = artifact.getFile();
          result.computeIfAbsent(componentIdentifier, __ -> new HashSet<>())
            .add(file);
-@@ -136,7 +137,7 @@
-           if (componentIdentifier instanceof ModuleComponentIdentifier) {
-             return allowedDependencyGroups.contains(((ModuleComponentIdentifier)componentIdentifier).getGroup());
-           }
--          return false;
-+          return componentIdentifier instanceof ProjectComponentIdentifier;
-         });
-         // we are interested only in variant reselection
-         view.withVariantReselection();
+diff --git a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/sourceSetArtifactIndex/GradleSourceSetArtifactIndex.java b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/sourceSetArtifactIndex/GradleSourceSetArtifactIndex.java
+index 8c52ccbab..02bb18777 100644
+--- a/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/sourceSetArtifactIndex/GradleSourceSetArtifactIndex.java
++++ b/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/sourceSetArtifactIndex/GradleSourceSetArtifactIndex.java
+@@ -12,9 +12,7 @@ import org.jetbrains.plugins.gradle.tooling.Message;
+ import org.jetbrains.plugins.gradle.tooling.ModelBuilderContext;
+ 
+ import java.io.File;
+-import java.util.Collection;
+ import java.util.Collections;
+-import java.util.LinkedHashSet;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.ConcurrentMap;
+@@ -38,14 +36,6 @@ public class GradleSourceSetArtifactIndex {
+     mySourceMap = new ConcurrentHashMap<>();
+   }
+ 
+-  public @NotNull Set<File> findArtifactSources(@NotNull Collection<? extends File> artifactFiles) {
+-    Set<File> artifactSources = new LinkedHashSet<>();
+-    for (File artifactFile : artifactFiles) {
+-      artifactSources.addAll(findSourcesByArtifact(artifactFile.getPath()));
+-    }
+-    return artifactSources;
+-  }
+-
+   public @NotNull Set<File> findArtifactSources(@NotNull File artifactFile) {
+     return findSourcesByArtifact(artifactFile.getPath());
+   }
