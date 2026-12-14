@@ -243,7 +243,8 @@
       h3[id],
       h2 span[id],
       p[id],
-      tr[id] {
+      tr[id],
+      .facts > div[id] {
         scroll-margin-top: 88px;
       }
       h2#problem {
@@ -315,7 +316,7 @@
       .facts dd {
         margin: 0;
       }
-      .sync + h3,
+      table + h3,
       .facts + h3,
       .note + h3 {
         margin: 30px 8px 8px;
@@ -442,10 +443,10 @@
         <a href="#problem" data-name="The problem" aria-current="true">The problem</a
         ><a href="#approaches" data-name="Approaches">Approaches</a
         ><a href="#transforms" data-name="Transforms">Transforms</a
-        ><a href="#editors" data-name="Other editors">Other editors</a
         ><a href="#decompiling" data-name="Decompiling">Decompiling</a
         ><a href="#plugins" data-name="Plugins">Plugins</a
         ><a href="#prototypes" data-name="Prototypes">Prototypes</a
+        ><a href="#editors" data-name="Other editors">Other editors</a
         ><a href="#other-ideas" data-name="Other ideas">Other ideas</a
         ><a href="#takeaways" data-name="Takeaways">Takeaways</a
         ><a href="#history" data-name="History">History</a
@@ -465,27 +466,34 @@
           Plugins do that in different ways. Loom, VanillaGradle and ForgeGradle put the jars in a
           local repo before any task runs, so IDEs see a normal library. Unimined does too, but
           makes the classes with an artifact transform. paperweight-userdev and ModDevGradle use a
-          task, which suits Gradle better, but IDEs handle the resulting files less well. NeoGradle
-          combines the two: its task fills in a library in a local repo.
+          task, Gradle’s usual way to do work, but IDEs handle the resulting files less well.
+          NeoGradle combines the two: its task fills in a library in a local repo.
         </p>
         <p>
           The goal is that you open a project and the sources are there, with no command to run
           first, no second sync and no clicks. This page compares how close each approach gets in
-          IntelliJ, Eclipse and other editors, and which open issues would change that. Five
-          prototypes try the main ones with real Minecraft. Plugins are named as examples of an
-          approach, not as a review of them.
+          IntelliJ, Eclipse and other editors, which workarounds it needs, and which open issues
+          would remove them. Five prototypes try the main ones with real Minecraft.
+          <a href="#takeaways">Takeaways</a> says which to pick, today and long term. Plugins are
+          named as examples of an approach, not as a review of them.
         </p>
       </div>
       <h2 id="approaches"><a href="#approaches">Approaches</a></h2>
       <p class="note t">
         Grouped by what Gradle and the IDE see: a module, a project’s output or a local file. That
         also limits what can do the work. Gradle looks for a module’s jars before any task runs, so
-        something has to be there by then. The other two can come from a task.
+        something has to be there by then. The other two can come from a task, but an IDE
+        <b>sync</b>, when it imports the project from Gradle, doesn’t run that task by itself (<a
+          href="#sync"
+          >more below</a
+        >).
       </p>
       <p class="note t">
-        The IntelliJ and Eclipse columns say whether the sources get attached once they exist. Loom,
-        VanillaGradle and Unimined only make them when you run a command. That’s their choice, not a
-        limit of the approach (see <a href="#when">When to decompile</a>).
+        Gradle can offer a jar and its sources as two <b>variants</b> of the same thing, told apart
+        by labels called attributes. IntelliJ finds sources that way. Eclipse gets its list of jars
+        from Gradle, which still uses an older lookup that goes by file name. The IntelliJ and
+        Eclipse columns say whether the sources get attached once they exist. When a plugin makes
+        them is a separate choice (see <a href="#when">When to decompile</a>).
       </p>
       <table>
         <colgroup>
@@ -514,16 +522,14 @@
           <tr>
             <th scope="row">
               During configuration<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/FabricMC/fabric-loom/blob/0a0fa89613d94815fc989d91ee5e715b84ec03d1/src/main/java/net/fabricmc/loom/configuration/providers/minecraft/mapped/AbstractMappedMinecraftProvider.java#L187-L189"
                   >Loom today</a
                 ></small
               >
             </th>
-            <td>
-              Prepared while Gradle configures, even if nothing needs Minecraft. Loom writes a POM,
-              and only prepares the classes this way.
-            </td>
+            <td>Prepared while Gradle configures, even if nothing needs Minecraft.</td>
             <td>
               <b class="s y"><i></i>Automatic</b>Gradle
               <a
@@ -544,40 +550,38 @@
           <tr>
             <th scope="row">
               When looked up<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/MinecraftForge/ForgeGradle/blob/b476c284b2c6429905ec2fae7d56162ef2608424/src/main/java/net/minecraftforge/gradle/internal/MavenizerValueSource.java"
                   >ForgeGradle 7</a
-                >;
+                >,
                 <a
                   href="https://github.com/SpongePowered/VanillaGradle/blob/a0e494227b9dbaa83f1c0accf8bf319da1876539/src/main/java/org/spongepowered/gradle/vanilla/internal/repository/MinecraftRepositoryPlugin.java"
                   >VanillaGradle</a
-                >, for the classes;
+                >,
                 <a
                   href="https://github.com/unimined/unimined/blob/f0f5f94b017e381555cbaad5861f8e90c4a53744/unimined-minecraft/src/main/kotlin/xyz/wagyourtail/unimined/minecraft/internal/env/EnvironmentBinding.kt#L181-L188"
                   >Unimined 2</a
-                >, for an empty jar<br />Prototype:
-                <a href="#prototype-ready">Finished module</a></small
+                ><br />Prototype: <a href="#prototype-ready">Finished module</a></small
               >
             </th>
             <td>
               Prepared when Gradle looks up the dependency. Compiling or syncing still waits for it
-              before any task runs. ForgeGradle prepares both jars with a separate program.
-              VanillaGradle writes an Ivy file and only prepares the classes. Unimined only writes
-              an empty jar, and an artifact transform then makes the classes (next section).
+              before any task runs.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Same.
             </td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Same. Unimined has a separate problem (see
-              <a href="#plugins">Plugins</a>).
+              <b class="s y"><i></i>Automatic</b>Same.
             </td>
           </tr>
 
           <tr>
             <th scope="row">
               During the build, by a task<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/extensions/repository/IvyRepository.java#L191"
                   >NeoGradle</a
                 ><br />Prototype: <a href="#prototype-filled">Filled module</a></small
@@ -586,11 +590,7 @@
             <td>
               The plugin puts empty jars in the local repo, so the lookup finds them. A task later
               replaces them with the real ones. Gradle doesn’t know the library comes from that
-              task, so the plugin adds the task to the sync. For compiling, NeoGradle also
-              <a
-                href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/extensions/dependency/replacement/ReplacementLogic.java#L245-L289"
-                >adds the same jar as a local file</a
-              >, which Gradle does link to the task.
+              task, so the plugin has to tell it, for compiling as well as for the sync.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Once the task has run.
@@ -604,8 +604,7 @@
             <td colspan="4">
               <b>Project dependency</b> Tasks build both jars, and a Gradle project offers them as
               outputs labelled “library” and “sources”. Gradle knows which sources belong to which
-              jar, and which task makes each, so compiling runs the tasks automatically. Neither IDE
-              runs them on a sync, so the plugin has to add them to it.
+              jar, and which task makes each, so compiling runs the tasks automatically.
             </td>
           </tr>
           <tr>
@@ -615,7 +614,15 @@
                 <a href="#prototype-variants">Project dependency</a></small
               >
             </th>
-            <td>The plugin sets it all up inside the mod’s project. There is no second project.</td>
+            <td>
+              The plugin sets it all up inside the mod’s project. There is no second project.
+              Gradle’s own
+              <a
+                href="https://docs.gradle.org/current/userguide/java_testing.html#sec:java_test_fixtures"
+                >test fixtures</a
+              >
+              also make a project depend on itself.
+            </td>
             <td>
               <b class="s n"><i></i>Not yet</b>The same problem as a separate project (next row):
               IntelliJ
@@ -642,10 +649,7 @@
           </tr>
           <tr>
             <th scope="row">On a separate project<small>No real plugin yet</small></th>
-            <td>
-              The same, but a second project such as <code>:minecraft</code> builds the jars. It
-              adds a project for no real gain.
-            </td>
+            <td>The same, but a second project such as <code>:minecraft</code> builds the jars.</td>
             <td>
               <b class="s n"><i></i>Not yet</b>Finds the classes jar, but discards the sources
               because they come from a project. Reported in
@@ -673,17 +677,17 @@
             <td colspan="4">
               <b>Local file</b> The mod depends on <code>files(task.output)</code>. Gradle knows
               which task makes the jar, so compiling runs it automatically, but not that it has
-              sources, so the plugin has to connect them. The plugin has to add its tasks to the
-              sync here too.
+              sources, so the plugin has to connect them.
             </td>
           </tr>
           <tr>
             <th scope="row">
               Sources jar beside it<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/terrarium-earth/cloche/blob/2243169dd968fb6744ccb341bcfc2f52cd1886d7/src/main/kotlin/earth/terrarium/cloche/target/compilation/TargetCompilation.kt#L147-L159"
                   >Cloche</a
-                >;
+                >,
                 <a href="https://github.com/FabricMC/fabric-loom/pull/1690">Loom PR #1690</a></small
               >
             </th>
@@ -711,10 +715,12 @@
           <tr>
             <th scope="row">
               Eclipse classpath hook<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L58"
-                  >ModDevGradle, for Eclipse</a
-                ><br />Prototype: <a href="#prototype-file">Local file</a></small
+                  >ModDevGradle</a
+                >
+                in Eclipse<br />Prototype: <a href="#prototype-file">Local file</a></small
               >
             </th>
             <td>
@@ -732,24 +738,25 @@
           <tr>
             <th scope="row">
               One merged jar<small
-                ><a
+                >Used by
+                <a
                   href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/internal/setup/action/ApplyDevBundlePatchesAction.kt#L93-L109"
                   >paperweight-userdev</a
-                >;
+                >,
                 <a
                   href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/ModDevArtifactsWorkflow.java#L188-L192"
-                  >ModDevGradle, for IntelliJ</a
-                ><br />Prototype: <a href="#prototype-file">Local file</a></small
+                  >ModDevGradle</a
+                >
+                in IntelliJ<br />Prototype: <a href="#prototype-file">Local file</a></small
               >
             </th>
             <td>Classes and sources go in the same jar.</td>
             <td>
               <b class="s h"><i></i>One click</b>IntelliJ sees the source files and offers Attach
-              Sources.
+              Sources. You do that once, as long as the jar keeps its name.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Eclipse finds the sources inside the jar.
-              ModDevGradle uses separate jars here.
             </td>
           </tr>
           <tr class="g">
@@ -788,10 +795,57 @@
           </tr>
         </tbody>
       </table>
-      <p class="note">
-        As of 13 December 2026. Results match tests in IntelliJ 2026.3.0.1 and Eclipse 2026-12,
-        using a fake Minecraft jar. For what the real plugins do, see Plugins. Loom PR #1690 is an
-        experimental, opt-in draft, so it may change a lot.
+      <h3 id="sync">Getting a sync to run a task</h3>
+      <p class="note t">
+        Gradle only builds a jar when a task needs it, and a sync just asks for its path. Neither
+        IDE then runs the task that makes it (<a
+          href="https://youtrack.jetbrains.com/issue/IDEA-167533"
+          >IDEA-167533</a
+        >
+        for IntelliJ), so plugins have to add it to the sync. Eclipse has a Gradle setting for that,
+        <code>synchronizationTasks</code>. IntelliJ has none, as reported in
+        <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> and
+        <a href="https://youtrack.jetbrains.com/issue/IDEA-176770">IDEA-176770</a>, so plugins
+        change Gradle’s start parameter instead. With Isolated Projects, that’s only allowed for now
+        (<a href="https://github.com/gradle/gradle/pull/38152">gradle#38152</a>). Gradle is also
+        asking when a sync needs tasks at all (<a
+          href="https://github.com/gradle/gradle/issues/39383"
+          >gradle#39383</a
+        >).
+      </p>
+      <p class="note t" id="early-lookup">
+        <b>A Gradle bug in Eclipse syncs.</b>
+        <a
+          href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/EclipseModel.java#L281-L293"
+          ><code>synchronizationTasks</code></a
+        >
+        are meant to run before a sync starts. But since Gradle 5.6, Eclipse also asks which closed
+        projects need building, and to answer, Gradle
+        <a
+          href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java"
+          >works out the whole classpath</a
+        >
+        before those tasks have run. It then reuses that for the rest of the sync. A library that a
+        sync task makes is missing until the next sync (module-by-task). Filled module avoids that
+        with its empty jars, unless a transform is added, which then runs on the empty jar
+        (module-filled-transform). Local files aren’t affected. Reported in
+        <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>.
+      </p>
+      <p class="note t">
+        <b>Other ways in IntelliJ.</b> Both work, but neither is better. IntelliJ runs any task
+        whose name starts with
+        <a
+          href="https://github.com/JetBrains/intellij-community/blob/b292be249ff38fbe54bfe232e12e6db6423cf678/plugins/kotlin/gradle/gradle-tooling/impl/src/org/jetbrains/kotlin/idea/gradleTooling/PrepareKotlinIdeaImportTaskModelBuilder.kt#L81-L87"
+          ><code>prepareKotlinIdeaImport</code></a
+        >, which is meant for Kotlin (<a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-task"
+          >file-merged-idea-task</a
+        >). JetBrains’
+        <a href="https://github.com/JetBrains/gradle-idea-ext-plugin">gradle-idea-ext</a> plugin can
+        run a task after the sync, but the classes are missing until it finishes (<a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
+          >file-merged-idea-ext</a
+        >).
       </p>
       <h2 id="transforms"><a href="#transforms">Transforms</a></h2>
       <p class="note t">
@@ -806,7 +860,7 @@
         first did this for access transformers, but IntelliJ didn’t attach the sources (<a
           href="https://github.com/MinecraftForge/ForgeGradle/issues/1023"
           >ForgeGradle#1023</a
-        >), so its own tool does that now.
+        >), so its own tool now does that, for the classes only.
       </p>
       <p class="note t">
         <b>Most of the work.</b> The first jar is Mojang’s original. Transforms decompile it and
@@ -900,7 +954,16 @@
                 href="https://github.com/JetBrains/intellij-community/commit/f05d133851131b87e419da2a327c59751e7a8bd5"
                 >fixes</a
               >
-              that are in 2026.3.
+              that are in 2026.3. It doesn’t work if the project has any Ivy repository, as
+              NeoGradle and VanillaGradle add. IntelliJ then
+              <a
+                href="https://github.com/JetBrains/intellij-community/blob/263.7307/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java#L403"
+                >uses the older lookup too</a
+              >
+              (<a
+                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-transform-bundling-ivy"
+                >module-transform-bundling-ivy</a
+              >).
             </td>
             <td>
               <b class="s h"><i></i>Needs a classpath hook</b>The older lookup doesn’t run the
@@ -925,32 +988,6 @@
           href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-remap-workarounds"
           >module-remap-workarounds</a
         >), both show the remapped ones. Fabric API for 1.21.11 gave the same results.
-      </p>
-      <h2 id="editors"><a href="#editors">Other editors</a></h2>
-      <p class="note t">
-        Zed, Neovim, Emacs and Helix can use Eclipse’s
-        <a href="https://github.com/eclipse-jdtls/eclipse.jdt.ls">Java language server</a>, which
-        imports Gradle projects the way Eclipse does. Run by itself, it gave the same results as
-        Eclipse for every setup and prototype on this page.
-      </p>
-      <p class="note t">
-        VS Code uses the same language server, but its Gradle extension replaces the import with
-        <a
-          href="https://github.com/microsoft/build-server-for-gradle/blob/525d8bf69732fb3df1d2377635c04e79f62742bf/plugin/src/main/java/com/microsoft/java/bs/gradle/plugin/dependency/DependencyCollector.java"
-          >Microsoft’s build server</a
-        >
-        by default. That only looks for sources for normal libraries. For a jar file or a project’s
-        output it passes on the classes jar alone, and it ignores Eclipse’s classpath hook and
-        <code>synchronizationTasks</code>. VS Code then shows code it decompiled itself, not the
-        plugin’s sources.
-      </p>
-      <p class="note t">
-        Tested with version 3.18.0 of the extension’s import, run without VS Code: approaches that
-        look like a normal library got their sources, and so did one merged jar. Separate jars
-        didn’t. Of the prototypes, Finished module and Filled module got their sources, once the
-        project was built, and the other three didn’t. Setting
-        <code>java.gradle.buildServer.enabled</code> to <code>off</code> goes back to Eclipse’s
-        import, where all five work.
       </p>
       <h2 id="decompiling"><a href="#decompiling">Decompiling</a></h2>
       <p class="note t">
@@ -980,7 +1017,7 @@
           <dt>Before compiling</dt>
           <dd>
             The line numbers are right from the start, but the first build has to wait.
-            ModDevGradle, NeoGradle, ForgeGradle and the prototypes do this.
+            ModDevGradle, NeoGradle, ForgeGradle, paperweight-userdev and the prototypes do this.
           </dd>
         </div>
         <div>
@@ -995,9 +1032,9 @@
         <div>
           <dt>Never, on CI</dt>
           <dd>
-            Nobody sets breakpoints there. ModDevGradle, NeoGradle, Loom PR #1690 and the prototypes
-            skip it when the <code>CI</code> environment variable is true. All but the Loom PR also
-            have a setting to skip it anywhere, like
+            Nobody sets breakpoints there. ModDevGradle, NeoGradle, paperweight-userdev, Loom PR
+            #1690 and the prototypes skip it when the <code>CI</code> environment variable says so.
+            All have a setting to choose yourself, like
             <a
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/gradle.properties"
               ><code>decompileMinecraft=false</code></a
@@ -1019,8 +1056,8 @@
           <dd>
             Only the classes are changed. The sources and line numbers then come out right by
             themselves, whatever the change, even a class tweaker’s enum extensions or mixins
-            applied ahead of time. But every different set of changes is decompiled again. Loom does
-            this.
+            applied ahead of time. But every different set of changes needs its own decompile, at
+            least of the classes it changes. Loom does this.
           </dd>
         </div>
         <div>
@@ -1037,8 +1074,9 @@
           <dt>After decompiling, in the sources</dt>
           <dd>
             The changed sources are then compiled, so the classes match by themselves. But
-            decompiled code has to be patched before it compiles. ModDevGradle, NeoGradle and
-            ForgeGradle do this.
+            decompiled code has to be patched before it compiles. ModDevGradle and NeoGradle do
+            this. ForgeGradle does it for Forge’s own patches, but a mod’s access transformers only
+            change its classes, so the sources still show the old access.
           </dd>
         </div>
       </dl>
@@ -1058,71 +1096,23 @@
           href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/plugin-resources/intellij.gradle.xml#L319"
           >on every sync</a
         >
-        by default, not when you open a class.
-      </p>
-      <p class="note t">
-        <b>With a merged jar, less can wait.</b> In Project dependency and Local file, builds run
-        from IntelliJ use the merged jar too, so they also make the sources. ModDevGradle
+        by default, not when you open a class. A merged jar for IntelliJ holds the sources too, so
+        the prototypes and
         <a
-          href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IdeIntegration.java#L74-L83"
-          >does that on purpose</a
-        >, so debugging uses the same jar that IntelliJ knows.
+          href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IdeIntegration.java#L57"
+          >ModDevGradle</a
+        >
+        only use it during a sync. Otherwise every build from IntelliJ would have to make them.
       </p>
-      <h2 id="plugins"><span id="sync"></span><a href="#plugins">Plugins</a></h2>
+
+      <h2 id="plugins"><a href="#plugins">Plugins</a></h2>
       <p class="note t">
         What you get when you open a project for the first time, with nothing built or downloaded.
         Each plugin was tested with real Minecraft in IntelliJ 2026.3.0.1 and Eclipse 2026-12, in a
         small project set up as its docs say. They’re in
-        <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/plugins">plugins</a>.
-      </p>
-      <p class="note t">
-        <b>Why syncs miss the jars.</b> Gradle only builds a jar when a task needs it, and a sync
-        just asks for its path. Neither IDE then runs the task that makes it (<a
-          href="https://youtrack.jetbrains.com/issue/IDEA-167533"
-          >IDEA-167533</a
-        >
-        for IntelliJ), so plugins have to add it to the sync. Eclipse has a Gradle setting for that,
-        <code>synchronizationTasks</code>. IntelliJ has none, as reported in
-        <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> and
-        <a href="https://youtrack.jetbrains.com/issue/IDEA-176770">IDEA-176770</a>, so plugins
-        change Gradle’s start parameter instead. That may stop working with Isolated Projects (<a
-          href="https://github.com/gradle/gradle/pull/38152"
-          >gradle#38152</a
-        >).
-      </p>
-      <p class="note t" id="early-lookup">
-        <b>A Gradle bug in Eclipse syncs.</b>
-        <a
-          href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/EclipseModel.java#L281-L293"
-          ><code>synchronizationTasks</code></a
-        >
-        are meant to run before a sync starts. But since Gradle 5.6, Eclipse also asks which closed
-        projects need building, and to answer, Gradle
-        <a
-          href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java"
-          >works out the whole classpath</a
-        >
-        before those tasks have run. It then reuses that for the rest of the sync. A library that a
-        sync task makes is missing until the next sync (module-by-task). Filled module avoids that
-        with its empty jars, unless a transform is added, which then runs on the empty jar
-        (module-filled-transform). Local files aren’t affected. Reported in
-        <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>.
-      </p>
-      <p class="note t">
-        <b>Other ways in IntelliJ.</b> Both work, but neither is better. IntelliJ runs any task
-        whose name starts with
-        <a
-          href="https://github.com/JetBrains/intellij-community/blob/b292be249ff38fbe54bfe232e12e6db6423cf678/plugins/kotlin/gradle/gradle-tooling/impl/src/org/jetbrains/kotlin/idea/gradleTooling/PrepareKotlinIdeaImportTaskModelBuilder.kt#L81-L87"
-          ><code>prepareKotlinIdeaImport</code></a
-        >, which is meant for Kotlin (<a
-          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-task"
-          >file-merged-idea-task</a
-        >). JetBrains’
-        <a href="https://github.com/JetBrains/gradle-idea-ext-plugin">gradle-idea-ext</a> plugin can
-        run a task after the sync, but the classes are missing until it finishes (<a
-          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
-          >file-merged-idea-ext</a
-        >).
+        <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/plugins">plugins</a>. The IDEs
+        had no extra plugins. The Minecraft Development plugin for IntelliJ adds one click for two
+        of these (see <a href="#ide-plugin">Other ideas</a>).
       </p>
       <table class="sync">
         <colgroup>
@@ -1134,7 +1124,7 @@
         <thead>
           <tr>
             <th scope="col">Plugin</th>
-            <th scope="col">Jars prepared by</th>
+            <th scope="col">How it prepares the jars</th>
             <th scope="col">IntelliJ</th>
             <th scope="col">Eclipse</th>
           </tr>
@@ -1145,7 +1135,7 @@
           </tr>
           <tr>
             <th scope="row">ForgeGradle<small>7.0.42</small></th>
-            <td>Looking up the dependency.</td>
+            <td>When Gradle looks up the dependency, a separate program makes both.</td>
             <td>
               <b class="s y"><i></i>Sources</b>
             </td>
@@ -1155,7 +1145,13 @@
           </tr>
           <tr>
             <th scope="row">NeoGradle<small>7.1.39</small></th>
-            <td>Tasks, into placeholder jars.</td>
+            <td>
+              Tasks replace empty jars in a local repo. For compiling, it also
+              <a
+                href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/extensions/dependency/replacement/ReplacementLogic.java#L245-L289"
+                >adds the same jar as a local file</a
+              >, which Gradle does link to the task.
+            </td>
             <td>
               <b class="s y"><i></i>Sources</b>Its tasks are
               <a
@@ -1171,7 +1167,7 @@
           </tr>
           <tr>
             <th scope="row">Loom<small>1.20.2</small></th>
-            <td>Configuration. Sources come from running genSources yourself.</td>
+            <td>Makes the classes while Gradle configures, with a POM.</td>
             <td>
               <b class="s h"><i></i>Classes only</b>Sources once you’ve run genSources.
             </td>
@@ -1181,7 +1177,7 @@
           </tr>
           <tr>
             <th scope="row">VanillaGradle<small>0.3.2</small></th>
-            <td>Looking up the dependency. Sources come from running decompile yourself.</td>
+            <td>Makes the classes when Gradle looks up the dependency, with an Ivy file.</td>
             <td>
               <b class="s h"><i></i>Classes only</b>Sources once you’ve run decompile.
             </td>
@@ -1192,8 +1188,8 @@
           <tr>
             <th scope="row">Unimined<small>2.1.1</small></th>
             <td>
-              An artifact transform, on an empty jar written when Gradle looks up the dependency.
-              Sources come from running genSources yourself.
+              Writes an empty jar when Gradle looks up the dependency, and an artifact transform
+              turns it into the classes.
             </td>
             <td>
               <b class="s h"><i></i>Classes only</b>Sources once you’ve run genSources.
@@ -1215,7 +1211,7 @@
                 href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L74"
                 >added to Gradle’s task list</a
               >
-              during a sync.
+              during a sync. You click again after an update (<a href="#click">why</a>).
             </td>
             <td>
               <b class="s y"><i></i>Sources</b>Uses Gradle’s
@@ -1235,7 +1231,7 @@
                 href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/PaperweightUser.kt#L185-L190"
                 >added to Gradle’s task list</a
               >
-              during a sync.
+              during a sync. You click once.
             </td>
             <td>
               <b class="s n"><i></i>Minecraft missing</b>The sync doesn’t run the task. Sources once
@@ -1253,7 +1249,11 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">Loom PR #1690<small>Draft, built from source</small></th>
+            <th scope="row">
+              Loom PR #1690<small
+                >An opt-in draft that may still change a lot. Built from source.</small
+              >
+            </th>
             <td>Chained tasks, with genSources last. It’s skipped on CI.</td>
             <td>
               <b class="s n"><i></i>No sources</b
@@ -1354,7 +1354,7 @@
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook attaches the sources
-              jar.
+              jar. The merged jar would work here too, but then every build has to make the sources.
             </td>
           </tr>
           <tr>
@@ -1421,7 +1421,8 @@
             <th scope="row">Today</th>
             <td>Two workarounds for the transforms. No task, so nothing to add to the sync.</td>
             <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: the bundling trick, which needs 2026.3.
+              <b class="s y"><i></i>Automatic</b>Workaround: the bundling trick, which needs 2026.3
+              and no Ivy repository.
             </td>
             <td>
               <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook attaches the sources
@@ -1444,28 +1445,47 @@
         </tbody>
       </table>
 
-      <h3>Access transformers from other mods</h3>
+      <h3>Mods that use other mods</h3>
       <dl class="facts">
         <div>
-          <dt>Finding them</dt>
+          <dt>Their access transformers</dt>
           <dd>
             Each mod
             <a
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/build-logic/src/main/kotlin/mod-changes.gradle.kts"
               >offers its access transformer as a variant</a
             >, next to its jar, and the plugin asks Gradle for it from the mods you list and the
-            mods they need. It works in all five, for published mods, for projects in the same
-            build, and with Isolated Projects. For a mod published without the variant, a plugin
-            would have to look inside its jar.
+            mods they need. It works in all five, for published mods and for projects in the same
+            build. For a mod published without the variant, a plugin would have to look inside its
+            jar.
           </dd>
         </div>
         <div>
-          <dt>Made by a task</dt>
+          <dt>Ones made by a task</dt>
           <dd>
             Some mods convert a class tweaker or access widener with a task. The three prototypes
             with a task can use its output. The other two prepare Minecraft before any task runs, so
             they stop with an error that the file is missing. Sharing the original file works in all
             five, if the plugin understands both formats.
+          </dd>
+        </div>
+        <div>
+          <dt>Their Minecraft</dt>
+          <dd>
+            A mod shouldn’t pass on its own Minecraft. If it’s an
+            <code>implementation</code> dependency, a published mod lists it, and nobody else can
+            download it. Only Local file avoids that, as Gradle never publishes files. In the same
+            build, Project dependency stops with a conflict, and Local file puts two Minecraft jars
+            on the runtime classpath. All five prototypes
+            <a
+              href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/build-logic/src/main/kotlin/MinecraftDependencies.kt"
+              >add it to the classpaths directly</a
+            >
+            instead, as
+            <a
+              href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/ModDevArtifactsWorkflow.java#L198-L214"
+              >ModDevGradle does</a
+            >.
           </dd>
         </div>
       </dl>
@@ -1488,6 +1508,7 @@
             their own cache in the Gradle user home, like paperweight-userdev and ModDevGradle,
             because Gradle’s build cache is off by default. With a task, each project still needs
             its own copy of the jars. The prototypes never delete old results. A real plugin should.
+            All five work with Gradle’s configuration cache, build cache and Isolated Projects on.
           </dd>
         </div>
 
@@ -1497,8 +1518,16 @@
             Two projects that change Minecraft differently each got their own classes and sources,
             in all five. After a change, both IDEs showed the new ones on the next sync. IntelliJ
             did so at once with Finished module and Transformed module, because the jar has a new
-            path. The other three replace the same file, which it took 4 seconds to notice, or up to
-            28 on a busy PC.
+            path. The other three replace the same file, which it took about 4 seconds to notice, or
+            longer on a busy PC.
+          </dd>
+        </div>
+        <div id="click">
+          <dt>The click in IntelliJ</dt>
+          <dd>
+            The sources stay attached through later syncs, restarts and even a Minecraft update,
+            because the jar always has the same name. With the version in its name, like
+            ModDevGradle’s, you click again after each update.
           </dd>
         </div>
         <div>
@@ -1520,6 +1549,32 @@
           </dd>
         </div>
       </dl>
+      <h2 id="editors"><a href="#editors">Other editors</a></h2>
+      <p class="note t">
+        Zed, Neovim, Emacs and Helix can use Eclipse’s
+        <a href="https://github.com/eclipse-jdtls/eclipse.jdt.ls">Java language server</a>, which
+        imports Gradle projects the way Eclipse does. Run by itself, it gave the same results as
+        Eclipse for every setup and prototype on this page.
+      </p>
+      <p class="note t">
+        VS Code uses the same language server, but its Gradle extension replaces the import with
+        <a
+          href="https://github.com/microsoft/build-server-for-gradle/blob/525d8bf69732fb3df1d2377635c04e79f62742bf/plugin/src/main/java/com/microsoft/java/bs/gradle/plugin/dependency/DependencyCollector.java"
+          >Microsoft’s build server</a
+        >
+        by default. That only looks for sources for normal libraries. For a jar file or a project’s
+        output it passes on the classes jar alone, and it ignores Eclipse’s classpath hook and
+        <code>synchronizationTasks</code>. VS Code then shows code it decompiled itself, not the
+        plugin’s sources.
+      </p>
+      <p class="note t">
+        Tested with version 3.18.0 of the extension’s import, run without VS Code: sources next to a
+        library in a repo were found, but transforms never ran on them. One merged jar also worked,
+        once built. Separate jars didn’t. Of the prototypes, Finished module and Filled module got
+        their sources, and the other three didn’t. Setting
+        <code>java.gradle.buildServer.enabled</code> to <code>off</code> goes back to Eclipse’s
+        import, where all five work.
+      </p>
       <h2 id="other-ideas">
         <span id="not-prototyped"></span><a href="#other-ideas">Other ideas</a>
       </h2>
@@ -1528,8 +1583,7 @@
         looks up the library and then uses transforms, so it can’t use a file that a task makes.
         With that limit, everything may as well happen during the lookup, and that’s Finished
         module, which needs no IDE workarounds. What transforms add is that Gradle caches each step
-        itself. If a task already prepares Minecraft, it can do a transform’s work too. Transforms
-        fit better where there are many separate libraries to change, like when remapping mods.
+        itself. If a task already prepares Minecraft, it can do a transform’s work too.
       </p>
       <table class="sync plain">
         <colgroup>
@@ -1569,14 +1623,35 @@
           <tr>
             <th scope="row">Project dependency on a separate project</th>
             <td>
-              The same as the prototype, but with the jars in another project. It has the same
-              problems in both IDEs, and the mod gains nothing from it.
+              It has the same problems in both IDEs as the prototype, and adds a project for no real
+              gain.
             </td>
             <td>
               If a build wants Minecraft as a visible project of its own. It needs the same fixes as
               the prototype, and
               <a href="https://youtrack.jetbrains.com/issue/IDEA-397174">IDEA-397174</a> if projects
               change the jar differently.
+            </td>
+          </tr>
+          <tr id="ide-plugin">
+            <th scope="row">A plugin for the IDE</th>
+            <td>
+              Every IDE needs its own, everyone has to install it, and it has to know each Gradle
+              plugin. What Gradle provides itself can work in every IDE.
+            </td>
+            <td>
+              To help in one IDE until it’s fixed. The Minecraft Development plugin adds a button to
+              IntelliJ that decompiles Minecraft for
+              <a
+                href="https://github.com/minecraft-dev/MinecraftDev/blob/f692b3018bdd58a4887ec24ca1b04f4470154124/src/main/kotlin/platform/minecraft/fabricloom/FabricLoomDecompileSourceProvider.kt"
+                >Loom</a
+              >
+              and
+              <a
+                href="https://github.com/minecraft-dev/MinecraftDev/blob/f692b3018bdd58a4887ec24ca1b04f4470154124/src/main/kotlin/platform/minecraft/vanillagradle/VanillaGradleDecompileSourceProvider.kt"
+                >VanillaGradle</a
+              >
+              and attaches the sources. Both worked with one click, in version 1.9.1.
             </td>
           </tr>
         </tbody>
@@ -1591,89 +1666,44 @@
           between: what’s left once the issues linked there are fixed.
         </p>
         <p>
-          <b>Long term: Project dependency.</b> It would need nothing extra there. A task does the
-          work, so Gradle can skip it, a mod’s own tasks can feed into it, and Gradle knows which
-          sources belong to which jar. The other two with a task would still need something: Local
-          file, because Gradle has no way to say which sources belong to a plain file, and Filled
-          module, because of its placeholder jars. Finished module and Transformed module would need
-          nothing either, but can’t use a file that a task makes.
+          <b>Long term: Project dependency.</b> It’s the only approach that uses a task and would
+          need nothing extra there. A task is Gradle’s usual way to do work, and can use files that
+          a mod’s own tasks make, like a converted access transformer. Gradle also knows which
+          sources belong to which jar. Local file would still need a workaround, because Gradle has
+          no way to say which sources belong to a plain file, and Filled module would still need its
+          placeholder jars. Finished module and Transformed module would need nothing extra either,
+          but they do their work before any task runs, so they can’t use a file that a task makes.
         </p>
         <p>
-          <b>Today: Local file.</b> Project dependency already works, with one workaround per IDE
-          that can go once its issue is fixed. Local file gives the same result with less, as one
-          merged jar is enough for both. But it will always need that, or something like it. Filled
-          module saves the click in IntelliJ, but has to give Gradle empty jars and replace them
-          later, and that won’t change either. If the click matters more to you, pick that.
+          It already works today, with one workaround for the sources in each IDE. Each can go as
+          soon as its issue is fixed:
+          <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a> for IntelliJ,
+          and <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> for Eclipse.
         </p>
-      </div>
-      <table class="sync">
-        <colgroup>
-          <col />
-          <col />
-          <col />
-          <col />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Approach</th>
-            <th scope="col">Pick it for</th>
-            <th scope="col">IntelliJ today</th>
-            <th scope="col">Eclipse today</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row"><a href="#prototype-variants">Project dependency</a></th>
-            <td>The best long-term design.</td>
-            <td>
-              <b class="s h"><i></i>One click</b>Workaround: one merged jar, until
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a> is fixed.
-              Then it’s automatic.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>Workaround: a classpath hook, until
-              <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> is fixed.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#prototype-file">Local file</a></th>
-            <td>The least to set up today.</td>
-            <td>
-              <b class="s h"><i></i>One click</b>Workaround: one merged jar. Once
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> is fixed,
-              separate jars would be automatic.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>The same merged jar works. Separate jars, like in
-              the prototype, always need a classpath hook.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#prototype-filled">Filled module</a></th>
-            <td>
-              Automatic sources in IntelliJ today, with a task. It needs placeholder jars, and
-              Gradle has to be told separately which task fills them.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>No workaround for the sources.
-            </td>
-            <td>
-              <b class="s y"><i></i>Automatic</b>No workaround for the sources.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="note notes">
         <p>
-          <b>All three also need their task added to the sync.</b> Eclipse has a setting for that.
-          IntelliJ needs the start parameter changed, until
+          <b>Today: Local file.</b> You get the same as with Project dependency: automatic sources
+          in Eclipse, and one click in IntelliJ, just <a href="#click">once</a> if the jar keeps its
+          name. Until those issues are fixed, Project dependency has no advantage in the IDEs, and
+          takes more to set up. Its Eclipse hook has to add Minecraft itself, while Local file’s
+          only adds the sources. Local file is also proven, as ModDevGradle and paperweight-userdev
+          already use it.
+        </p>
+        <p>
+          <b>If the click matters more to you: Filled module.</b> It’s automatic in both IDEs today.
+          But Gradle sees empty jars until the task has run, and has to be told separately which
+          task fills them. No fix would change that.
+        </p>
+        <p>
+          All three need their task added to the sync. Eclipse has a setting for that. IntelliJ
+          needs the start parameter changed, until
           <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> is fixed (see
-          <a href="#plugins">Plugins</a>).
+          <a href="#sync">Getting a sync to run a task</a>).
         </p>
         <p>
-          <b>Without a task:</b> Finished module and Transformed module also give automatic sources
-          in both IDEs, with nothing to add to the sync. Finished module needs no IDE workarounds at
-          all. Transforms are most useful for smaller steps, like remapping mods.
+          <b>Without a task:</b> Finished module is automatic in both IDEs with no workarounds at
+          all, if you don’t need files from tasks. After a change, compiling also has to wait for
+          the sources. Transformed module is automatic too, but needs a workaround in each IDE.
+          Transforms are most useful for smaller steps, like remapping mods.
         </p>
       </div>
       <h2 id="history"><a href="#history">History</a></h2>
@@ -1685,9 +1715,14 @@
               <time>Jun 2024</time
               ><span
                 ><a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a> asks for
-                one click to attach a sources jar next to a library, and
-                <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> for it to
-                be automatic. Both still open.</span
+                one click to attach a sources jar next to a library. Still open.</span
+              >
+            </li>
+            <li>
+              <time>Sep 2024</time
+              ><span
+                ><a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> asks for
+                that to be automatic. Still open.</span
               >
             </li>
             <li>
@@ -1698,10 +1733,10 @@
                   href="https://github.com/JetBrains/intellij-community/commit/11adacf43d19200f04a200353177c66f023e577e"
                   >finding sources through variants</a
                 >
-                by default, for modules only (<a
-                  href="https://youtrack.jetbrains.com/issue/IDEA-275594"
+                by default (<a href="https://youtrack.jetbrains.com/issue/IDEA-275594"
                   >IDEA-275594</a
-                >).</span
+                >), for modules only. Projects with an Ivy repository still use the older
+                lookup.</span
               >
             </li>
             <li>
@@ -1804,7 +1839,8 @@
               ><span
                 >LexManos’s fix,
                 <a href="https://github.com/gradle/gradle/pull/35131">gradle#35131</a>, is closed.
-                It slowed imports, and Gradle prefers a rewrite.</span
+                It had slowed imports in Gradle’s tests, and Gradle is going for a rewrite
+                instead.</span
               >
             </li>
             <li>
@@ -1824,6 +1860,17 @@
               >
             </li>
             <li>
+              <time>Oct 2026</time
+              ><span
+                ><a href="https://github.com/gradle/gradle/issues/39383">gradle#39383</a> asks what
+                Gradle needs so a sync can do without tasks. We listed how Minecraft plugins use
+                them in
+                <a href="https://github.com/gradle/gradle/issues/39383#issuecomment-7667380437"
+                  >a comment</a
+                >.</span
+              >
+            </li>
+            <li>
               <time>Dec 2026</time
               ><span
                 ><a href="https://github.com/gradle/gradle/pull/39332">gradle#39332</a> is still an
@@ -1835,7 +1882,7 @@
       </div>
       <h2 id="testing"><a href="#testing">Testing</a></h2>
       <p class="note t">
-        The setups and the script that runs them are in
+        As of 13 December 2026. The setups and the scripts that run them are in
         <a href="https://github.com/jpenilla/mc-ide-sources">jpenilla/mc-ide-sources</a>. Each setup
         is a small Gradle project that makes a tiny fake Minecraft jar and adds it the way a plugin
         would. Each was imported into IntelliJ 2026.3.0.1 and Eclipse 2026-12 with Gradle 9.9.4,
@@ -1850,12 +1897,16 @@
         <code>tools/check-prototypes.sh</code> the prototypes,
         <code>tools/check-plugins.sh</code> the real plugins,
         <code>tools/check-details.sh</code> the notes on lines moving, breakpoints, rewriting a jar,
-        access changes and speed, <code>tools/check-resync.sh</code> syncing again after an access
-        change, and <code>tools/check-language-server.sh</code> the setups or prototypes in
-        Eclipse’s language server, with and without VS Code’s build server.
+        access changes, mods that use other mods, and speed,
+        <code>tools/check-resync.sh</code> syncing again after an access change,
+        <code>tools/check-click.sh</code> how long the click in IntelliJ lasts, and
+        <code>tools/check-language-server.sh</code> the setups or prototypes in Eclipse’s language
+        server, with and without VS Code’s build server.
       </p>
       <p class="note t">
-        <b>Not in the scripts.</b> What each IDE shows when something fails was tested separately.
+        <b>Not in the scripts.</b> These were tested separately: what each IDE shows when something
+        fails, the click after a restart, the click with ModDevGradle and paperweight-userdev, the
+        buttons of the Minecraft Development plugin, and remapping Fabric API.
       </p>
       <table class="sync">
         <colgroup>
@@ -2031,6 +2082,12 @@
             <th scope="row">module-transform-bundling</th>
             <td>The same, with the bundling trick</td>
             <td>Transformed sources attached</td>
+            <td>Original sources attached, not transformed ones</td>
+          </tr>
+          <tr>
+            <th scope="row">module-transform-bundling-ivy</th>
+            <td>The same, in a project that also has an Ivy repository</td>
+            <td>Original sources attached, not transformed ones</td>
             <td>Original sources attached, not transformed ones</td>
           </tr>
           <tr>

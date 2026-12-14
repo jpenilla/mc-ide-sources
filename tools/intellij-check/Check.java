@@ -48,6 +48,10 @@ public class Check implements ApplicationStarter {
             Files.write(out, Resync.run(project, root));
             return;
         }
+        if (System.getProperty("check.click") != null) {
+            Files.write(out, Click.run(project, root));
+            return;
+        }
         var lines = new ArrayList<String>();
         try (var dirs = Files.list(root)) {
             for (Path dir : java.util.stream.Stream.concat(java.util.stream.Stream.of(root), dirs.sorted()).toList()) {

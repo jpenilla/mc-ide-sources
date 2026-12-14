@@ -12,7 +12,7 @@ tools/check.sh
 
 This imports every project in `setups` into both IDEs, with no windows, and prints what each one finds. `red` means the class is missing, `no sources` means you'd see decompiled code, and `one click` means IntelliJ offers to attach them.
 
-It needs Linux x86_64, a JDK and IntelliJ. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
+It needs Linux x86_64, a JDK, an internet connection and IntelliJ. The results on the page are from IntelliJ 2026.3.0.1. Set `IDEA_HOME` if IntelliJ isn't the Toolbox one. Eclipse is downloaded the first time, and everything it needs stays in `.cache/` here, which you can delete any time.
 
 `tools/check-language-server.sh` runs the same checks in Eclipse's Java language server, which Zed and Neovim use, and again with the build server that VS Code's Gradle extension adds. It downloads both the first time, and needs Python. For the prototypes, run `BUILD=prototypes tools/check-language-server.sh`.
 
@@ -37,6 +37,8 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 `tools/check-details.sh` checks what doesn't need an IDE: which changes move lines, two projects that change Minecraft differently, mods that use other mods, breakpoints, what happens when one task rewrites another's jar, and speed. It needs Python too.
 
 `tools/check-resync.sh` changes an access transformer in an open project, syncs again, and checks that both IDEs show the change. IntelliJ gets a window on a hidden screen for this, so it needs `xvfb-run`.
+
+`tools/check-click.sh` presses IntelliJ's Attach Sources button, and checks that the sources stay after another sync and a Minecraft update. It needs `xvfb-run` too.
 
 ## Real plugins
 

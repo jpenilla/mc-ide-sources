@@ -7,6 +7,7 @@ include(
     "module-filled", "module-filled-transform", "module-by-task",
     "module-transform", "module-transform-eclipse-hook",
     "module-transform-bundling", "module-transform-bundling-eclipse-hook", "module-transform-bundling-shared",
+    "module-transform-bundling-ivy",
     "module-transform-dependencies", "module-remap", "module-remap-workarounds",
     "module-generated", "module-generated-eclipse-hook",
     "module-generated-bundling", "module-generated-bundling-eclipse-hook",
