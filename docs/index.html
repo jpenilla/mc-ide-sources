@@ -125,9 +125,12 @@
       .h i {
         background: linear-gradient(90deg, currentColor 50%, transparent 50%);
       }
-      .n i {
-        background: var(--hot);
-        border-color: var(--hot);
+      .m i {
+        border: 0;
+        border-radius: 0;
+        background:
+          linear-gradient(45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%),
+          linear-gradient(-45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%);
       }
       .x {
         color: var(--dim);
@@ -598,6 +601,10 @@
         <div>
           <dt>What you see</dt>
           <dd>
+            <p>
+              The fuller the circle, the closer to the goal. A cross means your code doesn’t compile
+              in the IDE.
+            </p>
             <ul class="key">
               <li>
                 <b class="s y"><i></i>Sources</b
@@ -615,7 +622,7 @@
                 <b class="s n"><i></i>No sources</b><span>Code the IDE decompiled itself.</span>
               </li>
               <li>
-                <b class="s n"><i></i>Minecraft missing</b><span>Errors in your code.</span>
+                <b class="s m"><i></i>Minecraft missing</b><span>Errors in your code.</span>
               </li>
             </ul>
           </dd>
@@ -663,7 +670,7 @@
               or is a plain <b>file</b>.
             </td>
             <td data-l="If it fails">
-              <b class="s n"><i></i>Minecraft missing</b>
+              <b class="s m"><i></i>Minecraft missing</b>
             </td>
           </tr>
           <tr>
@@ -676,7 +683,7 @@
               file. A sync just asks for paths, so nothing runs.
             </td>
             <td data-l="If it fails">
-              <b class="s n"><i></i>Minecraft missing</b>Until something else builds it.
+              <b class="s m"><i></i>Minecraft missing</b>Until something else builds it.
             </td>
           </tr>
           <tr>
@@ -795,7 +802,7 @@
               <b class="s y"><i></i>Listed</b>
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Left out</b>Gradle
+              <b class="s m"><i></i>Left out</b>Gradle
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L111-L115"
                 >skips everything that belongs to the current project</a
@@ -833,7 +840,7 @@
               </div>
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Replaced</b>Gradle lists
+              <b class="s m"><i></i>Replaced</b>Gradle lists
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L130"
                 >a link to that Eclipse project</a
@@ -934,7 +941,7 @@
           <tr>
             <th scope="row">A task</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s n"><i></i>Not run</b>(<a
+              <b class="s m"><i></i>Not run</b>(<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged"
                 >file-merged</a
               >)
@@ -949,7 +956,7 @@
               </div>
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Not run</b>(<a
+              <b class="s m"><i></i>Not run</b>(<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged"
                 >file-merged</a
               >)
@@ -1689,10 +1696,10 @@
           <tr>
             <th scope="row">Today</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s n"><i></i>Minecraft missing</b>Step 2: the task isn’t run.
+              <b class="s m"><i></i>Minecraft missing</b>Step 2: the task isn’t run.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>Step 2: the task isn’t run.
+              <b class="s m"><i></i>Minecraft missing</b>Step 2: the task isn’t run.
             </td>
           </tr>
           <tr>
@@ -1765,11 +1772,11 @@
           <tr>
             <th scope="row">Today</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s n"><i></i>Minecraft missing</b>Step 2: the task isn’t run. Once built,
+              <b class="s m"><i></i>Minecraft missing</b>Step 2: the task isn’t run. Once built,
               <b>no sources</b>: step 3.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>Step 1: the jar is left out, even once
+              <b class="s m"><i></i>Minecraft missing</b>Step 1: the jar is left out, even once
               built. Then steps 2 and 3.
             </td>
           </tr>
@@ -1808,14 +1815,14 @@
           <tr>
             <th scope="row">Today</th>
             <td class="half" data-l="IntelliJ">
-              <b class="s n"><i></i>Minecraft missing</b>Step 2: the task isn’t run. Once built,
+              <b class="s m"><i></i>Minecraft missing</b>Step 2: the task isn’t run. Once built,
               <b>no sources</b>: step 3 (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-sibling"
                 >file-sibling</a
               >).
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>The same.
+              <b class="s m"><i></i>Minecraft missing</b>The same.
             </td>
           </tr>
           <tr>
@@ -2219,7 +2226,7 @@
               <b class="s n"><i></i>No sources</b>Until you’ve run genSources.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>It’s added to the source set’s classpath,
+              <b class="s m"><i></i>Minecraft missing</b>It’s added to the source set’s classpath,
               not to a configuration, and Eclipse’s list only has configurations.
             </td>
           </tr>
@@ -2258,7 +2265,7 @@
               during a sync. You click once.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>The sync doesn’t run the task. Sources once
+              <b class="s m"><i></i>Minecraft missing</b>The sync doesn’t run the task. Sources once
               something else has.
             </td>
           </tr>
@@ -2269,7 +2276,7 @@
               <b class="s n"><i></i>No sources</b>Even once built.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>Same reason as Unimined.
+              <b class="s m"><i></i>Minecraft missing</b>Same reason as Unimined.
             </td>
           </tr>
           <tr>
@@ -2288,7 +2295,7 @@
               builds the jars, but nothing connects them.
             </td>
             <td class="half" data-l="Eclipse">
-              <b class="s n"><i></i>Minecraft missing</b>The sync doesn’t run the tasks. Once built,
+              <b class="s m"><i></i>Minecraft missing</b>The sync doesn’t run the tasks. Once built,
               classes but no sources.
             </td>
           </tr>
