@@ -662,15 +662,15 @@
           <dt>In short</dt>
           <dd>
             <p>
-              There are <a href="#approaches">five ways</a> for a plugin to add Minecraft to a
-              project. All five can get you sources in Eclipse. In IntelliJ, three can, and two need
-              one click. <a href="#picks">What to pick</a>:
+              This page compares <a href="#approaches">five ways</a> for a plugin to add Minecraft
+              to a project. All five can get you sources in Eclipse. In IntelliJ, three can, and two
+              need one click. <a href="#picks">What to pick</a>:
             </p>
             <p>
               <b>Today: <a href="#local-file">File dependency</a>.</b> A task makes the jar and its
-              sources jar, and the mod depends on the jar as a plain file, like with ModDevGradle.
-              Gradle can’t say which sources belong to a plain file, so the plugin has to tell each
-              IDE. In IntelliJ, that costs one click.
+              sources jar, and the mod depends on the jar as a file, like with ModDevGradle. Gradle
+              can’t say which sources belong to a file, so the plugin has to tell each IDE. In
+              IntelliJ, that costs one click.
             </p>
             <p>
               <b>Long term: <a href="#project-dependency">Project dependency</a>.</b> A task makes
@@ -732,12 +732,17 @@
         and each IDE gets different ones wrong.
       </p>
 
-      <h3 id="kinds">What a jar can be to Gradle</h3>
+      <h3 id="kinds">Gradle’s three kinds of dependency</h3>
       <p class="note t">
-        To Gradle, a jar on a classpath is one of three kinds. The kind comes from how the build
-        declares the dependency. Where the jar is stored and what made it don’t change it. A plugin
-        needs two things from the kind it picks: a task has to be able to make the jar, and Gradle
-        has to know which sources belong to it. Then the IDEs have to read both.
+        Gradle has
+        <a href="https://docs.gradle.org/9.9.4/userguide/declaring_dependencies.html"
+          >three kinds of dependencies</a
+        >: module, project and file dependencies. The kind is set by how the build declares it, not
+        by where the jar is stored or what made it. Those kinds are Gradle’s. The questions in the
+        table are ours, and are how this page looks at the problem: can a task make the jar, does
+        Gradle know which sources belong to it, and do the IDEs read both. A plugin can also add
+        files straight to a source set’s classpath, with no dependency. That isn’t counted here, as
+        <a href="#source-set-classpath">Eclipse doesn’t list them</a>.
       </p>
       <table class="kinds">
         <colgroup>
@@ -757,7 +762,7 @@
         <tbody>
           <tr id="kind-module">
             <th scope="row">
-              Module<small
+              Module dependency<small
                 >A <code>group:name:version</code> that Gradle finds in a repository. The repository
                 can be on your disk, as a <code>flatDir</code> or a folder in Maven layout. What
                 comes out of it is still a module.</small
@@ -786,9 +791,9 @@
           </tr>
           <tr id="kind-project">
             <th scope="row">
-              Project output<small
-                >A jar that a project in the build offers, next to its own jar. The project can be
-                the mod’s own.</small
+              Project dependency<small
+                ><code>project(…)</code>: a jar that a project in the build offers, next to its own
+                jar. The project can be the mod’s own.</small
               >
             </th>
             <td data-l="Can a task make it?">
@@ -806,7 +811,7 @@
           </tr>
           <tr id="kind-file">
             <th scope="row">
-              Plain file<small
+              File dependency<small
                 ><code>files(…)</code>: only a path, with no name, version or repository.</small
               >
             </th>
@@ -822,9 +827,9 @@
         </tbody>
       </table>
       <p class="note t">
-        <b>Each kind has one “no”, and each in a different place.</b> A module can’t come from a
-        task. A plain file has no sources. A project output has both, but the IDEs aren’t there yet.
-        Every approach on this page is a way to live with one of these.
+        <b>Seen this way, each kind has one “no”, and each in a different place.</b> A module can’t
+        come from a task. A file dependency has no sources. A project dependency has both, but the
+        IDEs aren’t there yet. Every approach on this page is a way to live with one of these.
       </p>
 
       <h3 id="map">What each IDE does with it</h3>
@@ -845,14 +850,14 @@
         </colgroup>
         <thead>
           <tr>
-            <th scope="col">The jar is</th>
+            <th scope="col">The jar comes from</th>
             <th scope="col">IntelliJ</th>
             <th scope="col">Eclipse</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">A module</th>
+            <th scope="row">A module dependency</th>
             <td class="half" data-l="IntelliJ">
               <b class="s y"><i></i>Sources</b>
             </td>
@@ -861,7 +866,7 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">A project output</th>
+            <th scope="row">A project dependency</th>
             <td data-l="IntelliJ">
               <b class="s n"><i></i>No sources</b>The jar is listed, but its sources are dropped.
               <small
@@ -880,7 +885,7 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">A plain file</th>
+            <th scope="row">A file dependency</th>
             <td data-l="IntelliJ">
               <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
               for.
@@ -902,7 +907,7 @@
           <tr>
             <th scope="row">
               A jar that a task makes<small
-                >A project output, a plain file, or Filled module’s jars.</small
+                >A project or file dependency, or Filled module’s jars.</small
               >
             </th>
             <td data-l="IntelliJ">
@@ -948,19 +953,22 @@
       <p class="note t" id="yardstick">
         <b>How to compare.</b> Imagine an IDE that works with Gradle correctly: it lists every jar
         Gradle gives it, builds the ones that tasks make, and asks for sources as variants. There, a
-        project output needs nothing. A plain file still has no sources, and a module still can’t
-        come from a task. Those two are limits of the design. Everything else in the table is a bug
-        or a missing feature.
+        project dependency needs nothing. A file dependency still has no sources, and a module still
+        can’t come from a task. Those two are limits of the design. Everything else in the table is
+        a bug or a missing feature.
       </p>
 
       <h2 id="approaches"><a href="#approaches">Approaches</a></h2>
       <p class="note t">
-        An approach is a kind of jar, plus what the plugin does about that kind’s “no”. A module
-        can’t come from a task, so there are three ways to get one anyway. The other two kinds have
-        one approach each, which makes five. Their names are used from here on. A
+        An approach is a kind of dependency, plus what the plugin does about that kind’s “no”.
+        Gradle doesn’t define these: they are the five we found plugins using or could build. A
+        module can’t come from a task, so there are three ways to get one anyway. The other two
+        kinds have one approach each, named after the kind: with a capital, Project dependency and
+        File dependency mean Minecraft as that kind, made by a task. A
         <a href="#transforms">transform</a> can go on top of any of them, and approaches can be
-        combined, which <a href="#ideas">combines their limits</a> too. Each has a
-        <a href="#prototypes">prototype</a> that uses real Minecraft.
+        combined, which combines their limits too. <a href="#ideas">Other ideas</a> has that, and
+        the ones we set aside. Each has a <a href="#prototypes">prototype</a> that uses real
+        Minecraft.
       </p>
       <table class="five">
         <colgroup>
@@ -977,7 +985,7 @@
         </thead>
         <tbody>
           <tr class="g">
-            <td colspan="3">Kind: <b>module</b>, without a task making it</td>
+            <td colspan="3"><b>Module dependency</b>, without a task making it</td>
           </tr>
           <tr id="finished">
             <th scope="row">Finished module</th>
@@ -1009,8 +1017,8 @@
               The plugin writes a module with empty jars, so the lookup finds something. A task
               later replaces them with the real ones. Gradle doesn’t know the library comes from
               that task, so the plugin adds a second dependency that says so. In NeoGradle that’s
-              the same jar again, as a plain file. In the prototype it only names the task and has
-              no files.
+              the same jar again, as a file dependency. In the prototype it only names the task and
+              has no files.
             </td>
             <td data-l="Real plugins">
               <a
@@ -1034,7 +1042,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="3">Kind: <b>project output</b>, made by a task</td>
+            <td colspan="3"><b>Project or file dependency</b>, made by a task</td>
           </tr>
           <tr id="project-dependency">
             <th scope="row">Project dependency</th>
@@ -1044,15 +1052,13 @@
             </td>
             <td data-l="Real plugins">None yet.</td>
           </tr>
-          <tr class="g">
-            <td colspan="3">Kind: <b>plain file</b>, made by a task</td>
-          </tr>
+
           <tr id="local-file">
             <th scope="row">File dependency</th>
             <td data-l="How Minecraft gets there">
               Tasks build both jars, and the mod depends on the first as <code>files(task)</code>. A
-              plain file has no sources, so the plugin tells each IDE where they are, in that IDE’s
-              own way.
+              file dependency has no sources, so the plugin tells each IDE where they are, in that
+              IDE’s own way.
             </td>
             <td data-l="Real plugins">
               ModDevGradle, paperweight-userdev,
@@ -1293,7 +1299,7 @@
             paperweight-userdev already use it, and it takes less to set up than Project dependency:
             its Eclipse hook only sets the sources, and isn’t needed at all with one merged jar.
             What it can’t do is lose its workarounds: Gradle has no way to say which sources belong
-            to a plain file.
+            to a file dependency.
           </dd>
         </div>
         <div>
@@ -1477,8 +1483,8 @@
               module that a sync task makes is missing until the next sync (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-by-task"
                 ><code>module-by-task</code></a
-              >). Plain files and project outputs aren’t affected, because their path is known
-              before they exist. <b>Asked:</b>
+              >). File and project dependencies aren’t affected, because their path is known before
+              they exist. <b>Asked:</b>
               <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>
               <span class="tag">ours</span>.
             </p>
@@ -1551,12 +1557,12 @@
           >May 2025</a
         >
         (<a href="https://youtrack.jetbrains.com/issue/IDEA-275594">IDEA-275594</a>). That’s the
-        right question for a project output too, but the answer is thrown away. A build has no way
-        to hand IntelliJ the sources of a jar.
+        right question for a project dependency too, but the answer is thrown away. A build has no
+        way to hand IntelliJ the sources of a jar.
       </p>
       <dl class="facts">
         <div id="project-sources">
-          <dt>A project output</dt>
+          <dt>A project dependency</dt>
           <dd>
             <p>
               Gradle returns the project’s sources variant, but IntelliJ
@@ -1586,7 +1592,7 @@
           </dd>
         </div>
         <div id="file-sources">
-          <dt>A plain file</dt>
+          <dt>A file dependency</dt>
           <dd>
             There is nothing to ask Gradle. <code>x-sources.jar</code> just sits next to
             <code>x.jar</code> (<a
@@ -1706,7 +1712,7 @@
           </dd>
         </div>
         <div id="project-eclipse">
-          <dt>A project output</dt>
+          <dt>A project dependency</dt>
           <dd>
             <p>
               If the jar is the project’s own, Gradle
@@ -1760,7 +1766,7 @@
           </dd>
         </div>
         <div id="file-eclipse">
-          <dt>A plain file</dt>
+          <dt>A file dependency</dt>
           <dd>
             The hook sets the sources (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-eclipse-hook"
@@ -1886,8 +1892,8 @@
       <p class="note t">
         Artifact transforms extend variants. Gradle picks a variant by its attributes, and a
         transform makes one that doesn’t exist yet from one that does. So a transform isn’t a fourth
-        kind of jar. It’s a step on top of any of the three. What differs is how much of the work is
-        left for it:
+        kind of dependency. It’s a step on top of any of the three. What differs is how much of the
+        work is left for it:
       </p>
       <dl class="facts">
         <div>
@@ -1978,19 +1984,19 @@
           </dd>
         </div>
         <div id="transform-other">
-          <dt>On a project output or a plain file</dt>
+          <dt>On a project or file dependency</dt>
           <dd>
             A task already makes these jars, so it can usually make the change too. For a module, a
             transform is how to do without a task. If one is used anyway, the sources attach as they
-            do without it, with the same workarounds. With a project output, IntelliJ gets the
+            do without it, with the same workarounds. With a project dependency, IntelliJ gets the
             transformed classes and still no sources. With
             <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, so
             <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> matters here
             too (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-transform"
               >variants-self-transform</a
-            >). With a plain file, the sources jar isn’t a dependency, so no transform touches it.
-            The Eclipse hook has to ask Gradle for the transformed sources itself (<a
+            >). With a file dependency, the sources jar isn’t part of it, so no transform touches
+            it. The Eclipse hook has to ask Gradle for the transformed sources itself (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-eclipse-hook-transform"
               >file-eclipse-hook-transform</a
             >). One merged jar is transformed as a whole (<a
@@ -2003,7 +2009,7 @@
           <dt>Passing the result on</dt>
           <dd>
             A plugin can also get the transformed jars itself and hand them to the IDE another way,
-            such as a task that merges them into one plain file (<a
+            such as a task that merges them into one jar for a file dependency (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-from-transform"
               >file-merged-from-transform</a
             >). That’s rarely worth it, as the task could do the transform’s work itself.
@@ -2051,10 +2057,7 @@
         Writing the new line numbers to a second jar avoids that, but then everything has to switch
         to it.
       </p>
-      <p class="note t">
-        So a plugin has two choices to make: when to decompile, and when to make its own changes to
-        Minecraft.
-      </p>
+
       <h3 id="when">When to decompile</h3>
       <p class="note t">
         It’s the slow part, and compiling a mod works without it. Reading the code and setting
@@ -2179,7 +2182,7 @@
         </thead>
         <tbody>
           <tr class="g">
-            <td colspan="4"><b>Module</b></td>
+            <td colspan="4"><b>Module dependency</b></td>
           </tr>
           <tr>
             <th scope="row">ForgeGradle<small>7.0.42</small></th>
@@ -2197,7 +2200,7 @@
               Tasks replace empty jars in a local repo. For compiling, it also
               <a
                 href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/extensions/dependency/replacement/ReplacementLogic.java#L245-L289"
-                >adds the same jar as a plain file</a
+                >adds the same jar as a file dependency</a
               >, which Gradle does link to the task.
             </td>
             <td class="half" data-l="IntelliJ">
@@ -2248,7 +2251,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Plain file</b></td>
+            <td colspan="4"><b>File dependency</b></td>
           </tr>
           <tr>
             <th scope="row">ModDevGradle<small>2.0.150</small></th>
@@ -2767,9 +2770,9 @@
               href="https://discuss.gradle.org/t/attaching-java-source-jar-with-a-filecollection-dependency/45424"
               >asked</a
             >
-            how to give a plain file its sources, found that a file can’t carry the attributes, and
-            switched to a <code>flatDir</code> repository so that Eclipse finds the sources by name.
-            That turns the plain file into a module. They reported the project’s own outputs missing
+            how to give a file dependency its sources, found that a file can’t carry the attributes,
+            and switched to a <code>flatDir</code> repository so that Eclipse finds the sources by
+            name. That turns the file into a module. They reported the project’s own outputs missing
             in Eclipse (<a href="https://github.com/eclipse-buildship/buildship/issues/1368"
               >buildship#1368</a
             >). And in
@@ -2786,7 +2789,7 @@
           </dd>
         </div>
         <div>
-          <dt>Plain files in Eclipse</dt>
+          <dt>File dependencies in Eclipse</dt>
           <dd>
             The oldest form of this problem. In
             <a href="https://discuss.gradle.org/t/18414">2016</a> and
@@ -2844,10 +2847,10 @@
           </dd>
         </div>
         <div>
-          <dt>Plain files in IntelliJ</dt>
+          <dt>File dependencies in IntelliJ</dt>
           <dd>
             Since IntelliJ 2026.1, Gradle looks up sources during the sync, and the old Download
-            link is gone for Gradle libraries. A jar added as a plain file then has neither:
+            link is gone for Gradle libraries. A jar added as a file dependency then has neither:
             <a href="https://youtrack.jetbrains.com/issue/IDEA-396743">IDEA-396743</a> (Dec 2026),
             where JetBrains’ support assistant answers that “local jars have no repository
             coordinates, so sync can’t find their sources either”. In 2016,
@@ -2917,7 +2920,7 @@
             </th>
             <td data-l="What it would change">
               A transform on a module needs no bundling trick. With IDEA-379056 fixed, one on a
-              project output needs this too.
+              project dependency needs this too.
             </td>
             <td data-l="Status">
               Open since 2020.
@@ -3199,7 +3202,7 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">Sources for a plain file, in Gradle</th>
+            <th scope="row">Sources for a file dependency, in Gradle</th>
             <td data-l="What it would change">File dependency would need no IDE-specific code.</td>
             <td data-l="Status">
               Gradle’s answer to this need already exists: a project’s variants, which is Project
@@ -3302,7 +3305,7 @@
         </thead>
         <tbody>
           <tr class="g">
-            <td colspan="4"><b>Module</b></td>
+            <td colspan="4"><b>Module dependency</b></td>
           </tr>
           <tr>
             <th scope="row">
@@ -3363,7 +3366,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Project output</b></td>
+            <td colspan="4"><b>Project dependency</b></td>
           </tr>
           <tr>
             <th scope="row">
@@ -3490,7 +3493,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Plain file</b></td>
+            <td colspan="4"><b>File dependency</b></td>
           </tr>
           <tr>
             <th scope="row">

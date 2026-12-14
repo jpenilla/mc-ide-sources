@@ -28,7 +28,7 @@ To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and
 - `filled`, Filled module: the plugin writes a module with empty jars, and a task fills them in.
 - `module`, Transformed module: Mojang's jar is the module, and artifact transforms do the rest.
 - `variants`, Project dependency: a task makes the jars, and the project offers them to itself as library and sources variants.
-- `file`, File dependency: a task makes the jars, and the mod depends on them as plain files.
+- `file`, File dependency: a task makes the jars, and the mod depends on them as files.
 
 `prototypes/mods` has small mods with their own access changes, which the prototypes depend on. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
 

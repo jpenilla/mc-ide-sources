@@ -1,4 +1,4 @@
-// One plain file holding classes and sources, with no sync hook.
+// One jar holding classes and sources, as a file dependency, with no sync hook.
 // A fresh import shows whether the IDE builds the jar by itself.
 plugins { id("fake-tasks") }
 
