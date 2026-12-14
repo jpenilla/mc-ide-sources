@@ -299,6 +299,14 @@
       .note b {
         color: var(--ink);
       }
+      .fix {
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px dashed var(--line);
+      }
+      .fix small {
+        display: block;
+      }
       .facts {
         margin: 0 8px 14px;
         max-width: 100ch;
@@ -492,10 +500,12 @@
         Gradle can offer a jar and its sources as two <b>variants</b> of the same thing, told apart
         by labels called attributes. IntelliJ finds sources that way. Eclipse gets its list of jars
         from Gradle, which still uses an older lookup that goes by file name. The IntelliJ and
-        Eclipse columns say what you see once the jars exist: the <b>sources</b>, the sources after
-        <b>one click</b> on Attach Sources, <b>no sources</b>, so code the IDE decompiles itself, or
-        <b>Minecraft missing</b>, so errors in your code. When a plugin makes the sources is a
-        separate choice (see <a href="#when">When to decompile</a>).
+        Eclipse columns say what you see today, without workarounds, once the jars exist: the
+        <b>sources</b>, the sources after <b>one click</b> on Attach Sources, <b>no sources</b>, so
+        code the IDE decompiles itself, or <b>Minecraft missing</b>, so errors in your code.
+        <b>Once fixed</b> is what we expect after the linked issues are fixed.
+        <a href="#workarounds">Workarounds</a> have their own table. When a plugin makes the sources
+        is a separate choice (see <a href="#when">When to decompile</a>).
       </p>
       <table>
         <colgroup>
@@ -598,8 +608,7 @@
               <b class="s y"><i></i>Sources</b>Once the task has run.
             </td>
             <td>
-              <b class="s y"><i></i>Sources</b>Same. If a transform is added, Minecraft is missing
-              on first open (<a href="#early-lookup">why</a>).
+              <b class="s y"><i></i>Sources</b>Same.
             </td>
           </tr>
           <tr class="g">
@@ -626,16 +635,21 @@
               also make a project depend on itself.
             </td>
             <td>
-              <b class="s n"><i></i>No sources</b>The same problem as a separate project (next row):
-              IntelliJ
+              <b class="s n"><i></i>No sources</b>IntelliJ
               <a
                 href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java#L116"
                 >only keeps sources from modules</a
-              >. Reported in
-              <a
-                href="https://youtrack.jetbrains.com/issue/IDEA-379056#focus=Comments-27-14797312.0-0"
-                >a comment on IDEA-379056</a
-              >. For now, putting the sources in the classes jar too gets you one click.
+              >.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>. It’s
+                about separate projects, and
+                <a
+                  href="https://youtrack.jetbrains.com/issue/IDEA-379056#focus=Comments-27-14797312.0-0"
+                  >our comment</a
+                >
+                adds this case.
+              </div>
             </td>
             <td>
               <b class="s n"><i></i>Minecraft missing</b>Gradle
@@ -643,10 +657,15 @@
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L111-L115"
                 >leaves a project’s own outputs out</a
               >
-              of Eclipse’s jar list. Reported in
-              <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a> and
-              <a href="https://github.com/eclipse-buildship/buildship/issues/1368">buildship#1368</a
-              >. For now, a classpath hook can add both jars.
+              of Eclipse’s jar list.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>, also
+                reported as
+                <a href="https://github.com/eclipse-buildship/buildship/issues/1368"
+                  >buildship#1368</a
+                >.
+              </div>
             </td>
           </tr>
           <tr>
@@ -654,25 +673,31 @@
             <td>The same, but a second project such as <code>:minecraft</code> builds the jars.</td>
             <td>
               <b class="s n"><i></i>No sources</b>Finds the classes jar, but discards the sources
-              because they come from a project. Reported in
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>. If two
-              projects use the same jar and only one transforms it, both can get whichever version
-              IntelliJ read first (<a href="https://youtrack.jetbrains.com/issue/IDEA-397174"
-                >IDEA-397174</a
-              >).
+              because they come from a project, as above. If two projects use the same jar and only
+              one transforms it, both can get whichever version IntelliJ read first.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-379056">IDEA-379056</a>, and
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-397174">IDEA-397174</a> if only
+                one project transforms the jar.
+              </div>
             </td>
             <td>
               <b class="s n"><i></i>Minecraft missing</b>Gradle
               <a
                 href="https://github.com/gradle/gradle/blob/5bfd22c92060ea022c0b12e64d4f42c1ae0fbb2e/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/internal/EclipseDependenciesCreator.java#L130"
                 >gives Eclipse a link to the other project</a
-              >, not the jar. Reported in
-              <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>, and likely
-              the same as a comment on
-              <a
-                href="https://github.com/eclipse-buildship/buildship/issues/1054#issuecomment-789254722"
-                >buildship#1054</a
-              >. A classpath hook would have to swap it for the jars.
+              >, not the jar.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://github.com/gradle/gradle/issues/40282">gradle#40282</a>. A comment
+                on
+                <a
+                  href="https://github.com/eclipse-buildship/buildship/issues/1054#issuecomment-789254722"
+                  >buildship#1054</a
+                >
+                likely reports the same.
+              </div>
             </td>
           </tr>
           <tr class="g">
@@ -689,77 +714,33 @@
                 <a
                   href="https://github.com/terrarium-earth/cloche/blob/2243169dd968fb6744ccb341bcfc2f52cd1886d7/src/main/kotlin/earth/terrarium/cloche/target/compilation/TargetCompilation.kt#L147-L159"
                   >Cloche</a
-                >,
-                <a href="https://github.com/FabricMC/fabric-loom/pull/1690">Loom PR #1690</a></small
+                >, <a href="https://github.com/FabricMC/fabric-loom/pull/1690">Loom PR #1690</a>.
+                With workarounds, by ModDevGradle and paperweight-userdev<br />Prototype:
+                <a href="#prototype-file">Local file</a></small
               >
             </th>
             <td>
               <code>x-sources.jar</code> sits next to <code>x.jar</code>. Nothing connects them.
             </td>
             <td>
-              <b class="s n"><i></i>No sources</b>You can attach the jar by hand with Choose
-              Sources.
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a> asks for
-              one click, and
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> for it to
-              be automatic.
+              <b class="s n"><i></i>No sources</b>Nothing tells IntelliJ about the sources jar. You
+              can pick it yourself with Choose Sources.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>.
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a> only asks
+                for one click.
+              </div>
             </td>
             <td>
-              <b class="s n"><i></i>No sources</b>You can’t attach the jar by hand either, because
-              Buildship’s list of libraries is read-only.
+              <b class="s n"><i></i>No sources</b>Nothing tells Eclipse either. You can’t pick the
+              jar yourself, because Buildship’s list of libraries is read-only.
               <a href="https://github.com/eclipse-buildship/buildship/issues/1195"
                 >buildship#1195</a
               >
-              asks for that. In
-              <a href="https://github.com/eclipse-buildship/buildship/issues/981">buildship#981</a>,
-              a Buildship developer suggested a classpath hook (next row).
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">
-              Eclipse classpath hook<small
-                >Used by
-                <a
-                  href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L58"
-                  >ModDevGradle</a
-                >
-                in Eclipse<br />Prototype: <a href="#prototype-file">Local file</a></small
-              >
-            </th>
-            <td>
-              Gradle’s <code>whenMerged</code> lets the plugin edit Eclipse’s jar list before
-              Eclipse receives it, to add where the sources are.
-            </td>
-            <td>
-              <b class="s x"><i></i>Eclipse only</b>IntelliJ’s import has no such hook for local
-              files.
-            </td>
-            <td>
-              <b class="s y"><i></i>Sources</b>The sources path is already in the list.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">
-              One merged jar<small
-                >Used by
-                <a
-                  href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/internal/setup/action/ApplyDevBundlePatchesAction.kt#L93-L109"
-                  >paperweight-userdev</a
-                >,
-                <a
-                  href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/ModDevArtifactsWorkflow.java#L188-L192"
-                  >ModDevGradle</a
-                >
-                in IntelliJ<br />Prototype: <a href="#prototype-file">Local file</a></small
-              >
-            </th>
-            <td>Classes and sources go in the same jar.</td>
-            <td>
-              <b class="s h"><i></i>One click</b>IntelliJ sees the source files and offers Attach
-              Sources. You do that once, as long as the jar keeps its name.
-            </td>
-            <td>
-              <b class="s y"><i></i>Sources</b>Eclipse finds the sources inside the jar.
+              asks for that. To attach it automatically, a Buildship developer suggested a
+              <a href="#workarounds">classpath hook</a> in
+              <a href="https://github.com/eclipse-buildship/buildship/issues/981">buildship#981</a>.
             </td>
           </tr>
           <tr class="g">
@@ -794,6 +775,93 @@
               >
               in this legacy API, which it
               <a href="https://github.com/gradle/gradle/issues/26365">plans to remove</a>.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h3 id="workarounds">Workarounds</h3>
+      <p class="note t">
+        What plugins can do today. Transforms have one more, the bundling trick (<a
+          href="#transforms"
+          >next section</a
+        >). If a task makes the jars, the sync also has to run it. IntelliJ has no setting for that,
+        which we asked Gradle for in
+        <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a> (<a href="#sync"
+          >below</a
+        >).
+      </p>
+      <table>
+        <colgroup>
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Workaround</th>
+            <th scope="col">How it works</th>
+            <th scope="col">IntelliJ</th>
+            <th scope="col">Eclipse</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              One merged jar<small
+                >Used by
+                <a
+                  href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/internal/setup/action/ApplyDevBundlePatchesAction.kt#L93-L109"
+                  >paperweight-userdev</a
+                >,
+                <a
+                  href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/ModDevArtifactsWorkflow.java#L188-L192"
+                  >ModDevGradle</a
+                >
+                in IntelliJ<br />Prototypes: <a href="#prototype-variants">Project dependency</a>,
+                <a href="#prototype-file">Local file</a></small
+              >
+            </th>
+            <td>
+              Classes and sources go in the same jar. Works with local files and a project’s
+              outputs.
+            </td>
+            <td>
+              <b class="s h"><i></i>One click</b>IntelliJ sees the source files and offers Attach
+              Sources. You do that once, as long as the jar keeps its name.
+            </td>
+            <td>
+              <b class="s y"><i></i>Sources</b>Eclipse finds the sources inside the jar.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              Eclipse classpath hook<small
+                >Used by
+                <a
+                  href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L58"
+                  >ModDevGradle</a
+                >
+                in Eclipse<br />Prototypes: <a href="#prototype-variants">Project dependency</a>,
+                <a href="#prototype-file">Local file</a>,
+                <a href="#prototype-module">Transformed module</a></small
+              >
+            </th>
+            <td>
+              Gradle’s <code>whenMerged</code> lets the plugin edit Eclipse’s jar list before
+              Eclipse receives it. With a library or a local file, it adds where the sources are.
+              With a project’s own outputs, it adds the classes jar too. With a separate project, it
+              would have to swap the link for the jars.
+            </td>
+            <td>
+              <b class="s x"><i></i>Eclipse only</b>IntelliJ’s import has no such hook. JetBrains
+              declined a similar request in 2016 (<a
+                href="https://youtrack.jetbrains.com/issue/IDEA-127013"
+                >IDEA-127013</a
+              >).
+            </td>
+            <td>
+              <b class="s y"><i></i>Sources</b>The sources path is already in the list.
             </td>
           </tr>
         </tbody>
@@ -915,30 +983,42 @@
             <td>
               <b class="s h"><i></i>Untransformed sources</b>IntelliJ doesn’t ask for the custom
               attribute, so the transform never runs on the sources. It gets the ones from before
-              it, or none if the transform was meant to generate them. Reported in
-              <a
-                href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
-                >a comment on IDEA-254862</a
-              >, with a fix that works when asking Gradle directly. If a transform fails, the sync
-              still succeeds and shows no error (<a
+              it, or none if the transform was meant to generate them. If a transform fails, the
+              sync still succeeds and shows no error (<a
                 href="https://youtrack.jetbrains.com/issue/IDEA-312545"
                 >IDEA-312545</a
               >).
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
+                <a
+                  href="https://youtrack.jetbrains.com/issue/IDEA-254862#focus=Comments-27-14797316.0-0"
+                  >Our comment</a
+                >
+                has a fix that works when asking Gradle directly.
+              </div>
             </td>
             <td>
               <b class="s h"><i></i>Untransformed sources</b>The older lookup attaches the sources
               from before the transform, so they may not match the classes. If the transform was
-              meant to generate them, it finds none. Reported in
-              <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>. From its
-              code, the draft
-              <a href="https://github.com/gradle/gradle/pull/39332">gradle#39332</a> doesn’t ask for
-              the custom attribute either. An Eclipse classpath hook can attach the right ones.
+              meant to generate them, it finds none.
+              <div class="fix">
+                <small>Once fixed</small><b class="s y"><i></i>Sources</b>Needs
+                <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>. From its
+                code, the draft
+                <a href="https://github.com/gradle/gradle/pull/39332">gradle#39332</a> isn’t enough,
+                as it doesn’t ask for the custom attribute either.
+              </div>
             </td>
           </tr>
           <tr>
-            <th scope="row">A library, with the bundling trick</th>
+            <th scope="row">
+              A library, with workarounds<small
+                >The bundling trick for IntelliJ, and a classpath hook for Eclipse</small
+              >
+            </th>
             <td>
-              The plugin
+              <b>The bundling trick:</b> the plugin
               <a
                 href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/SourcesTransform.kt"
                 >sets up the sources</a
@@ -969,13 +1049,12 @@
               >).
             </td>
             <td>
-              <b class="s h"><i></i>Untransformed sources</b>Same as above: the older lookup doesn’t
-              run the transform. An
+              <b class="s y"><i></i>Sources</b>The bundling trick does nothing here. A
               <a
                 href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
-                >Eclipse classpath hook</a
+                >classpath hook</a
               >
-              can ask Gradle for the sources and attach them.
+              asks Gradle for the sources and attaches them.
             </td>
           </tr>
         </tbody>
@@ -1714,6 +1793,14 @@
         <section>
           <h3>IntelliJ</h3>
           <ul>
+            <li>
+              <time>Nov 2016</time
+              ><span
+                >JetBrains declines
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-127013">IDEA-127013</a>, a
+                request to let Gradle builds customize what IntelliJ imports.</span
+              >
+            </li>
             <li>
               <time>Jun 2024</time
               ><span
