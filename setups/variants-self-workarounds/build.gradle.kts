@@ -9,14 +9,12 @@ dependencies {
     implementation(project(path)) { capabilities { requireCapability("lab:fake-minecraft") } }
 }
 
-// IntelliJ drops a project's sources for now, so give it classes and sources in one jar.
-if (providers.systemProperty("idea.active").orNull.toBoolean()) {
+// IntelliJ drops a project's sources for now, so while it syncs, give it classes and sources in one jar.
+if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
     configurations.named("fakeElements") {
         outgoing.artifacts.clear()
         outgoing.artifact(tasks.named("fakeMergedJar"))
     }
-}
-if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
     val start = gradle.startParameter
     start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:fakeMergedJar")))
 }

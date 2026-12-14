@@ -5,15 +5,16 @@ import org.gradle.plugins.ide.eclipse.model.Library
 
 plugins { id("minecraft-task") }
 
-val inIntelliJ = providers.systemProperty("idea.active").orNull.toBoolean()
+// Only while IntelliJ syncs. Its builds then use the same jar as any other, and don't have to make the sources.
+val intelliJSync = providers.systemProperty("idea.sync.active").orNull.toBoolean()
 val jar = tasks.named<MinecraftJar>("minecraftClasses").flatMap { it.jar }
 val sources = tasks.named<MinecraftJar>("minecraftSources").flatMap { it.jar }
 val merged = tasks.named<MinecraftJar>("minecraftMerged").flatMap { it.jar }
 
 // IntelliJ can't be told where a file's sources are, so it gets classes and sources in one jar.
-dependencies { implementation(if (inIntelliJ) files(merged) else files(jar)) }
+dependencies { "minecraft"(if (intelliJSync) files(merged) else files(jar)) }
 
-if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
+if (intelliJSync) {
     val start = gradle.startParameter
     start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMerged")))
 }

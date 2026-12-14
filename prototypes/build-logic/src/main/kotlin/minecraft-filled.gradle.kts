@@ -12,7 +12,7 @@ val module = providers.of(MinecraftFilled::class) {
     parameters.version = version
     parameters.repository = repository
 }
-configurations.implementation {
+configurations.named("minecraft") {
     dependencies.addLater(module.map { project.dependencies.create(it) })
     // Gradle doesn't know a task makes this library, so this empty entry says so.
     dependencies.add(project.dependencies.create(files().builtBy(classes)))

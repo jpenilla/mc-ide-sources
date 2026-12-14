@@ -6,7 +6,8 @@ import org.gradle.plugins.ide.eclipse.model.Library
 
 plugins { id("minecraft-task") }
 
-val inIntelliJ = providers.systemProperty("idea.active").orNull.toBoolean()
+// Only while IntelliJ syncs. Its builds then use the same jar as any other, and don't have to make the sources.
+val intelliJSync = providers.systemProperty("idea.sync.active").orNull.toBoolean()
 val jar = tasks.named<MinecraftJar>("minecraftClasses").flatMap { it.jar }
 val sources = tasks.named<MinecraftJar>("minecraftSources").flatMap { it.jar }
 val merged = tasks.named<MinecraftJar>("minecraftMerged").flatMap { it.jar }
@@ -29,14 +30,14 @@ val documentation = variant("minecraftSourcesElements", Category.DOCUMENTATION) 
 }
 documentation { outgoing.artifact(sources) }
 
-dependencies { implementation(project(path)) { capabilities { requireCapability("net.minecraft:client") } } }
+dependencies { "minecraft"(project(path)) { capabilities { requireCapability("net.minecraft:client") } } }
 
 // WORKAROUND for IDEA-379056: IntelliJ drops a project's sources, so it gets classes and sources in one jar.
-library { if (inIntelliJ) outgoing.artifact(merged) else outgoing.artifact(jar) }
+library { if (intelliJSync) outgoing.artifact(merged) else outgoing.artifact(jar) }
 
 // WORKAROUND for IDEA-167533: IntelliJ doesn't run the tasks that build a dependency when it syncs.
 // Eclipse doesn't either, but has a setting for it.
-if (providers.systemProperty("idea.sync.active").orNull.toBoolean()) {
+if (intelliJSync) {
     val start = gradle.startParameter
     start.setTaskRequests(start.taskRequests + DefaultTaskExecutionRequest(listOf("$path:minecraftMerged")))
 }

@@ -21,7 +21,7 @@ def gradle(*arguments): return run(root / "gradlew", "-p", root, *arguments)
 
 
 def details(project):
-    out = gradle("-q", "--no-configuration-cache", "-I", tools / "details.init.gradle.kts", f":{project}:details")
+    out = gradle("-q", "--no-configuration-cache", "-Dorg.gradle.unsafe.isolated-projects=false", "-I", tools / "details.init.gradle.kts", f":{project}:details")
     found = dict(line.split("=", 1) for line in out.splitlines() if re.match(r"\w+=", line))
     jars = found["classpath"].split(os.pathsep)
     found["classes"] = next(j for j in jars if has(j, MTH + ".class"))
@@ -105,6 +105,49 @@ def projects():
         report(name, a == ("private", "private") and b == ("public", "public"), f"classes and sources are {'/'.join(a)} in one and {'/'.join(b)} in the other")
     settings.write_text(before)
     for name in names: shutil.rmtree(root / f"{name}-b")
+
+
+def sharing():
+    print("\nSharing: can other mods use a mod, without getting its Minecraft too?")
+    settings = root / "settings.gradle.kts"
+    before = settings.read_text()
+    builds = {n: (root / n / "build.gradle.kts").read_text() for n in names}
+    show = """
+tasks.register("minecraftJars") {
+    val jars: FileCollection = configurations.runtimeClasspath.get()
+    doLast { jars.filter { it.name.startsWith("minecraft") || it.name.startsWith("client-") }.forEach { println("jar=$it") } }
+}
+"""
+    publish = """
+apply(plugin = "maven-publish")
+group = "shared"
+version = "1"
+configure<PublishingExtension> {
+    publications { create<MavenPublication>("mod") { from(components["java"]) } }
+    repositories { maven(isolated.rootProject.projectDirectory.dir("shared")) }
+}
+"""
+    for name in names:
+        # One mod that uses it from the same build, and one that uses it published. Both have their own Minecraft.
+        for kind, dependency in (("project", f'project(":{name}")'), ("published", f'"shared:{name}:1"')):
+            other = root / f"{name}-{kind}"
+            shutil.copytree(root / name, other, ignore=shutil.ignore_patterns("build", "bin"))
+            repository = 'repositories { maven(isolated.rootProject.projectDirectory.dir("shared")) { content { includeGroup("shared") } } }\n'
+            (other / "build.gradle.kts").write_text(builds[name] + f"\n{repository}dependencies {{ implementation({dependency}) }}\n{show}")
+        (root / name / "build.gradle.kts").write_text(builds[name] + publish)
+    settings.write_text(before + "\ninclude(" + ", ".join(f'"{n}-{k}"' for n in names for k in ("project", "published")) + ")\n")
+    for name in names:
+        gradle("-q", f":{name}:publish")
+        listed = {d["module"] for v in json.loads((root / f"shared/shared/{name}/1/{name}-1.module").read_text())["variants"] for d in v.get("dependencies", [])}
+        report(f"{name} published", not listed & {"client", name}, "lists " + ", ".join(sorted(listed)))
+        for kind in ("project", "published"):
+            out = gradle("-q", f":{name}-{kind}:compileJava", f":{name}-{kind}:minecraftJars")
+            jars = [l for l in out.splitlines() if l.startswith("jar=")]
+            report(f"{name} used by another mod, {kind}", len(jars) == 1, f"{len(jars)} Minecraft jar on its runtime classpath")
+    settings.write_text(before)
+    for name in names:
+        (root / name / "build.gradle.kts").write_text(builds[name])
+        for kind in ("project", "published"): shutil.rmtree(root / f"{name}-{kind}")
 
 
 def breakpoints():
@@ -209,6 +252,6 @@ def speed():
 
 
 gradle("-q", ":base:tasks")
-for check in checks: {"lines": lines, "projects": projects, "breakpoints": breakpoints, "rewrite": rewrite, "speed": speed}[check]()
+for check in checks: {"lines": lines, "projects": projects, "sharing": sharing, "breakpoints": breakpoints, "rewrite": rewrite, "speed": speed}[check]()
 gradle("--stop")
 sys.exit("\nSome checks failed: " + ", ".join(failures) if failures else 0)

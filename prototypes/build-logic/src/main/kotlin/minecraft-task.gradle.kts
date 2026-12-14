@@ -5,7 +5,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 val needed = minecraftLibraries()
 val tools = MinecraftTools(project)
 val changes = modChanges()
-configurations.implementation { extendsFrom(needed) }
+minecraftConfiguration().configure { extendsFrom(needed) }
 
 fun MinecraftJar.setup(file: String) {
     configureMinecraft(minecraft, tools, needed, changes)

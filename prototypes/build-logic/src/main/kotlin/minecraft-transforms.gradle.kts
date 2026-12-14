@@ -8,7 +8,7 @@ val needed = minecraftLibraries()
 val access = modChanges()
 val tools = MinecraftTools(project)
 val repository = minecraftCache().resolve("library")
-configurations.implementation {
+minecraftConfiguration().configure {
     extendsFrom(needed)
     dependencies.addLater(providers.of(MinecraftLibrary::class) {
         parameters.version = providers.gradleProperty("minecraftVersion")

@@ -6,7 +6,7 @@ val needed = minecraftLibraries()
 val access = modChanges()
 val tools = MinecraftTools(project)
 val minecraft = providers.of(MinecraftReady::class) { configureMinecraft(parameters, tools, needed, access) }
-configurations.implementation {
+minecraftConfiguration().configure {
     extendsFrom(needed)
     dependencies.addLater(minecraft.map { project.dependencies.create(it) })
 }

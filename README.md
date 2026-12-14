@@ -34,7 +34,7 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 
 `tools/check-prototypes.sh` checks them in both IDEs, and needs `JAVA_HOME` set to a JDK 25 too.
 
-`tools/check-details.sh` checks what doesn't need an IDE: which changes move lines, two projects that change Minecraft differently, breakpoints, what happens when one task rewrites another's jar, and speed. It needs Python too.
+`tools/check-details.sh` checks what doesn't need an IDE: which changes move lines, two projects that change Minecraft differently, mods that use other mods, breakpoints, what happens when one task rewrites another's jar, and speed. It needs Python too.
 
 `tools/check-resync.sh` changes an access transformer in an open project, syncs again, and checks that both IDEs show the change. IntelliJ gets a window on a hidden screen for this, so it needs `xvfb-run`.
 
