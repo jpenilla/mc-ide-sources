@@ -18,6 +18,7 @@
         --line: light-dark(#d5d7da, #34373b);
         --lift: light-dark(#eeeff1, #202226);
         --hot: #ff4f00;
+        --mark: color-mix(in srgb, var(--hot) 12%, var(--bg));
       }
       :root[data-theme="light"] {
         color-scheme: light;
@@ -251,14 +252,15 @@
           transition: none;
         }
       }
-      h2[id],
-      h3[id],
-      b[id],
-      h2 span[id],
-      p[id],
-      tr[id],
-      .facts > div[id] {
+      [id] {
         scroll-margin-top: 88px;
+      }
+      /* Marks the entry, row or paragraph that a link on the page led to. It stays until you follow another. */
+      :target:not(h2, h3) {
+        background: var(--mark);
+        box-shadow:
+          -8px 0 var(--mark),
+          8px 0 var(--mark);
       }
       h2#problem {
         margin-top: 0;
@@ -740,9 +742,9 @@
         >: module, project and file dependencies. The kind is set by how the build declares it, not
         by where the jar is stored or what made it. Those kinds are Gradle’s. The questions in the
         table are ours, and are how this page looks at the problem: can a task make the jar, does
-        Gradle know which sources belong to it, and do the IDEs read both. A plugin can also add
-        files straight to a source set’s classpath, with no dependency. That isn’t counted here, as
-        <a href="#source-set-classpath">Eclipse doesn’t list them</a>.
+        Gradle know which sources belong to it, and do the IDEs read both. A plugin can also skip
+        the dependency and add <a href="#source-set-classpath">jars straight to a source set</a>’s
+        classpath. That isn’t counted here, as Eclipse doesn’t list them.
       </p>
       <table class="kinds">
         <colgroup>
@@ -891,8 +893,8 @@
               <b class="s n"><i></i>No sources</b>The jar is listed, but there is nothing to ask
               for.
               <small
-                >Today: <a href="#merged">one merged jar</a>, which costs a click. No fix, as
-                <a href="#file-gradle">the gap is Gradle’s</a>.
+                >Today: <a href="#merged">one merged jar</a>, which costs a click. No fix: that
+                takes <a href="#file-gradle">sources for a file dependency in Gradle</a>.
                 <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a> would
                 save the click, by a guess from the file name.</small
               >
@@ -930,17 +932,17 @@
           <tr>
             <th scope="row">
               A jar that a transform changes<small
-                >Of any kind (<a href="#transforms">Transforms</a>). Only a module’s result changes.
-                The other two have <a href="#transform-other">no sources yet</a> to get
-                wrong.</small
+                >Of any kind (<a href="#transforms">Transforms</a>). Only a module’s result changes,
+                as <a href="#sources-transform">neither IDE asks for transformed sources</a>.
+                <a href="#transform-other">On a project or file dependency</a> there are none yet to
+                get wrong.</small
               >
             </th>
             <td data-l="IntelliJ">
               <b class="s h"><i></i>Untransformed sources</b>
               <small
                 >Today: <a href="#bundling">the bundling trick</a>. Fix:
-                <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.
-                <a href="#sources-transform">Details</a>.</small
+                <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a>.</small
               >
             </td>
             <td data-l="Eclipse">
@@ -1607,8 +1609,8 @@
             <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>, to attach a
             sources jar found next to the file.
             <a href="https://youtrack.jetbrains.com/issue/IDEA-355205">IDEA-355205</a>, from a
-            ModDevGradle developer, only asks for one click. Neither is a fix:
-            <a href="#file-gradle">the gap is Gradle’s</a>.
+            ModDevGradle developer, only asks for one click. Neither is a fix: that takes
+            <a href="#file-gradle">sources for a file dependency in Gradle</a>.
           </dd>
         </div>
         <div id="merged">
@@ -1776,15 +1778,16 @@
             The hook sets the sources (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-eclipse-hook"
               ><code>file-eclipse-hook</code></a
-            >). That’s the plugin telling Eclipse what <a href="#file-gradle">Gradle can’t</a>, so
-            unlike for a project dependency, the hook stays. It’s exact and needs no click. We found
-            no request for more. One merged jar works too, as Eclipse finds sources inside a jar by
-            itself. A Buildship developer suggested the hook for this in
+            >). Gradle has <a href="#file-gradle">no sources for a file dependency</a>, so the
+            plugin tells Eclipse itself, and unlike for a project dependency, the hook stays. It’s
+            exact and needs no click. We found no request for more. One merged jar works too, as
+            Eclipse finds sources inside a jar by itself. A Buildship developer suggested the hook
+            for this in
             <a href="https://github.com/eclipse-buildship/buildship/issues/981">buildship#981</a>.
           </dd>
         </div>
         <div id="source-set-classpath">
-          <dt>Jars that are in no configuration</dt>
+          <dt>Jars added straight to a source set</dt>
           <dd>
             A jar that a plugin adds straight to a source set’s classpath, and not to a
             configuration, is listed by IntelliJ but not by Eclipse. That’s why Minecraft is missing
@@ -1940,11 +1943,10 @@
           <dd>
             The normal way is a custom attribute: the build asks for it on the classpath, and Gradle
             changes the jars as it looks them up. A transform can change existing sources or
-            generate them. But the IDE has to ask for the transformed sources, and neither does (<a
-              href="#sources-transform"
-              >details</a
-            >). A transform can’t add sources to a library that offers none: Gradle picks the
-            variant first and transforms second, so a sources variant has to exist (<a
+            generate them. But the IDE has to ask for the transformed sources, and
+            <a href="#sources-transform">neither asks</a>. A transform can’t add sources to a
+            library that offers none: Gradle picks the variant first and transforms second, so a
+            sources variant has to exist (<a
               href="https://tiffanybemish.dev/2025/09/10/artifact-transforms.html"
               >explained here</a
             >).
@@ -2137,10 +2139,10 @@
           </dd>
         </div>
       </dl>
-      <p class="note t">
-        <b id="wait">What can wait for a sync.</b> A change to the sources that moves no lines
-        doesn’t affect the classes, so compiling can skip it. The prototypes with a task only change
-        access in the sources during a sync, with a separate task (like
+      <p class="note t" id="wait">
+        <b>What can wait for a sync.</b> A change to the sources that moves no lines doesn’t affect
+        the classes, so compiling can skip it. The prototypes with a task only change access in the
+        sources during a sync, with a separate task (like
         <a
           href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-workarounds"
           >variants-self-workarounds</a
@@ -2163,11 +2165,11 @@
         They’re in
         <a href="https://github.com/jpenilla/mc-ide-sources/tree/main/plugins">plugins</a>. The IDEs
         had no extra plugins. The Minecraft Development plugin for IntelliJ adds one click for two
-        of these (see <a href="#ide-plugin">Other ideas</a>). Some results come from a plugin’s own
-        choices, and not from its approach: decompiling only when you run a command, not naming its
-        task for the sync in one IDE, or adding Minecraft where Eclipse’s list
-        <a href="#source-set-classpath">doesn’t look</a>.
-        <a href="https://github.com/architectury/architectury-loom">Architectury Loom</a> and
+        of these (see <a href="#ide-plugin">a plugin for the IDE</a>). Some results come from a
+        plugin’s own choices, and not from its approach: decompiling only when you run a command,
+        not naming its task for the sync in one IDE, or adding Minecraft
+        <a href="#source-set-classpath">straight to a source set</a>, where Eclipse’s list doesn’t
+        look. <a href="https://github.com/architectury/architectury-loom">Architectury Loom</a> and
         <a href="https://github.com/QuiltMC/quilt-loom">Quilt Loom</a>
         are forks of Loom, and prepare Minecraft with the same code.
       </p>
@@ -2578,8 +2580,10 @@
         module looks up the library and then uses transforms, so it can’t use a file that a task
         makes. With that limit, everything may as well happen at that point, and that’s Finished
         module, which needs no IDE workarounds. What transforms add is that Gradle caches each step
-        itself. A task that already prepares Minecraft can do
-        <a href="#transform-other">a transform’s work</a> too.
+        itself. A task that already prepares Minecraft can do a transform’s work too (<a
+          href="#transform-other"
+          >on a project or file dependency</a
+        >).
       </p>
       <table class="plain">
         <colgroup>
@@ -2635,7 +2639,7 @@
               If running a task before opening the project is fine.
             </td>
           </tr>
-          <tr>
+          <tr id="separate-project">
             <th scope="row">Project dependency on a separate project</th>
             <td data-l="What happens">
               A second project such as <code>:minecraft</code> builds the jars. The gaps are the
@@ -2749,7 +2753,7 @@
               >Custom Repository Metadata Formats</a
             >
             shows how to make Gradle read a foreign repository as modules, with the metadata formats
-            and rules behind <a href="#kind-module">Module</a>.
+            and rules behind a <a href="#kind-module">module dependency</a>.
           </dd>
         </div>
         <div>
@@ -2827,8 +2831,7 @@
             <a
               href="https://github.com/JetBrains/intellij-community/blob/fc9c480c368319c10530daf17966abca2d1f459c/plugins/devkit/intellij.devkit.gradle/src/IntelliJPlatformAttachSourcesProvider.kt"
               >code in IntelliJ itself</a
-            >, so that’s the <a href="#ide-plugin">IDE plugin</a>
-            route.
+            >, so that’s the route of <a href="#ide-plugin">a plugin for the IDE</a>.
           </dd>
         </div>
         <div>
@@ -2924,7 +2927,7 @@
           <tr>
             <th scope="row">
               <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a
-              ><small><a href="#transforms">Transforms on sources</a></small>
+              ><small><a href="#sources-transform">Transforms on sources</a></small>
             </th>
             <td data-l="What it would change">
               A transform on a module needs no bundling trick. With IDEA-379056 fixed, one on a
@@ -2997,7 +3000,8 @@
           <tr>
             <th scope="row">
               <a href="https://youtrack.jetbrains.com/issue/IDEA-397174">IDEA-397174</a>
-              <span class="tag">ours</span><small><a href="#ideas">A shared project jar</a></small>
+              <span class="tag">ours</span
+              ><small><a href="#separate-project">A shared project jar</a></small>
             </th>
             <td data-l="What it would change">
               Two projects that use the same project’s jar, where only one transforms it, each get
@@ -3072,7 +3076,7 @@
           <tr>
             <th scope="row">
               <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a
-              ><small><a href="#transforms">Transforms on sources</a></small>
+              ><small><a href="#sources-transform">Transforms on sources</a></small>
             </th>
             <td data-l="What it would change">
               A transform on a module needs no classpath hook in Eclipse. Extra jars also get their
@@ -3209,8 +3213,8 @@
               since 2017, for custom kinds of repositories.
             </td>
           </tr>
-          <tr>
-            <th scope="row" id="file-gradle">Sources for a file dependency, in Gradle</th>
+          <tr id="file-gradle">
+            <th scope="row">Sources for a file dependency, in Gradle</th>
             <td data-l="What it would change">
               The real fix for File dependency, which would then need no IDE-specific code.
             </td>
