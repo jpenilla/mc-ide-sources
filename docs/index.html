@@ -681,8 +681,8 @@
               sources attach by themselves.
             </p>
             <p>
-              <b>With no click today:</b> one of the three that make Minecraft look like a normal
-              library from a repo. <a href="#picks">Each has a catch</a>.
+              <b>With no click today:</b> one of the three that make Minecraft a module, like a
+              normal library from a repo. <a href="#picks">Each has a catch</a>.
             </p>
           </dd>
         </div>
@@ -734,9 +734,10 @@
 
       <h3 id="kinds">What a jar can be to Gradle</h3>
       <p class="note t">
-        Gradle has three ways to put a jar on a classpath. A plugin needs two things from the one it
-        picks: a task has to be able to make the jar, and Gradle has to know which sources belong to
-        it. Then the IDEs have to read both.
+        To Gradle, a jar on a classpath is one of three kinds. The kind comes from how the build
+        declares the dependency. Where the jar is stored and what made it don’t change it. A plugin
+        needs two things from the kind it picks: a task has to be able to make the jar, and Gradle
+        has to know which sources belong to it. Then the IDEs have to read both.
       </p>
       <table class="kinds">
         <colgroup>
@@ -757,8 +758,9 @@
           <tr id="kind-module">
             <th scope="row">
               Module<small
-                >A <code>group:name:version</code> that Gradle finds in a repository. A local folder
-                can be one.</small
+                >A <code>group:name:version</code> that Gradle finds in a repository. The repository
+                can be on your disk, as a <code>flatDir</code> or a folder in Maven layout. What
+                comes out of it is still a module.</small
               >
             </th>
             <td data-l="Can a task make it?">
@@ -804,7 +806,9 @@
           </tr>
           <tr id="kind-file">
             <th scope="row">
-              Plain file<small><code>files(…)</code>, with no name or version.</small>
+              Plain file<small
+                ><code>files(…)</code>: only a path, with no name, version or repository.</small
+              >
             </th>
             <td data-l="Can a task make it?">
               <b class="yes">Yes.</b> <code>files(task)</code> carries the task.
@@ -819,18 +823,20 @@
       </table>
       <p class="note t">
         <b>Each kind has one “no”, and each in a different place.</b> A module can’t come from a
-        task. A plain file has no sources. A project output has both, but the IDEs aren’t there yet.
-        Every approach on this page is a way to live with one of these.
+        task, even if its repository is a folder on your disk. A plain file has no sources, whatever
+        made it. A project output has both, but the IDEs aren’t there yet. Every approach on this
+        page is a way to live with one of these.
       </p>
 
       <h3 id="map">What each IDE does with it</h3>
       <p class="note t">
         IntelliJ runs its own code inside Gradle and reads each classpath itself. Eclipse’s Gradle
         support, Buildship, gets a finished list from Gradle’s <code>eclipse</code> plugin, so
-        what’s missing in Eclipse is mostly Gradle’s to fix. This is what you see with nothing
-        added. The last row is until the task has run, the others are once the jar exists. Each gap
-        has a workaround that plugins use today, and most have an issue that would close it.
-        <a href="#gaps">In the way</a> has the details.
+        what’s missing in Eclipse is mostly Gradle’s to fix. The table shows what you see if a
+        plugin adds nothing. The first four rows go by kind, once the jar exists. The last row is a
+        separate question: a jar that a task makes, of either kind that allows it, until the task
+        has run. Each gap has a workaround that plugins use today, and most have an issue that would
+        close it. <a href="#gaps">In the way</a> has the details.
       </p>
       <table class="map">
         <colgroup>
@@ -915,7 +921,9 @@
             </td>
           </tr>
           <tr>
-            <th scope="row">Made by a task<small>A project output or a plain file.</small></th>
+            <th scope="row">
+              A jar that a task makes<small>A project output or a plain file.</small>
+            </th>
             <td data-l="IntelliJ">
               <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, and there is no setting
               to name it.
@@ -942,9 +950,10 @@
 
       <h2 id="approaches"><a href="#approaches">Approaches</a></h2>
       <p class="note t">
-        A plugin picks a kind of jar, and then has to deal with that kind’s “no”. A module can’t
-        come from a task, so there are three ways to get one anyway. That makes five approaches. The
-        names in bold are used from here on. Each has a
+        An approach is a kind of jar, plus what the plugin does about that kind’s “no”. A module
+        can’t come from a task, so there are three ways to get one anyway. The other two kinds have
+        one approach each, which makes five. Their names, in the first column, are used from here
+        on. Each has a
         <a href="#prototypes">prototype</a> that uses real Minecraft.
       </p>
       <table class="five">
@@ -962,7 +971,7 @@
         </thead>
         <tbody>
           <tr class="g">
-            <td colspan="3"><b>Module</b>, without a task making it</td>
+            <td colspan="3">Kind: <b>module</b>, without a task making it</td>
           </tr>
           <tr id="finished">
             <th scope="row">Finished module</th>
@@ -1019,7 +1028,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="3"><b>Project output</b></td>
+            <td colspan="3">Kind: <b>project output</b>, made by a task</td>
           </tr>
           <tr id="project-dependency">
             <th scope="row">Project dependency</th>
@@ -1030,13 +1039,14 @@
             <td data-l="Real plugins">None yet.</td>
           </tr>
           <tr class="g">
-            <td colspan="3"><b>Plain file</b></td>
+            <td colspan="3">Kind: <b>plain file</b>, made by a task</td>
           </tr>
           <tr id="local-file">
             <th scope="row">File dependency</th>
             <td data-l="How Minecraft gets there">
-              Tasks build both jars, and the mod depends on <code>files(task)</code>. The plugin
-              tells each IDE where the sources are, in that IDE’s own way.
+              Tasks build both jars, and the mod depends on the first as <code>files(task)</code>. A
+              plain file has no sources, so the plugin tells each IDE where they are, in that IDE’s
+              own way.
             </td>
             <td data-l="Real plugins">
               ModDevGradle, paperweight-userdev,
