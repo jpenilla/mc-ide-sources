@@ -30,6 +30,8 @@ To look around by hand, open `setups` in IntelliJ, or run `tools/eclipse.sh` and
 
 `prototypes/mods` has small mods with their own access changes, which the prototypes depend on. Open the folder in IntelliJ or Eclipse to look around, with Gradle running on Java 25. The first sync decompiles Minecraft. The version is in `prototypes/gradle.properties`.
 
+With `intellijKeepsProjectSources=true` as a Gradle property, `variants` doesn't swap in a merged jar for IntelliJ, which is right for an IntelliJ with IDEA-379056 fixed.
+
 When the `CI` environment variable is `true`, Minecraft isn't decompiled, and you get its classes without sources. Set `decompileMinecraft` to `true` or `false` in `prototypes/gradle.properties` to choose yourself.
 
 `tools/check-prototypes.sh` checks them in both IDEs, and needs `JAVA_HOME` set to a JDK 25 too.
@@ -41,6 +43,19 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 `tools/check-click.sh` presses IntelliJ's Attach Sources button, and checks that the sources stay after another sync and a Minecraft update. It needs `xvfb-run` too.
 
 `tools/check-included.sh` puts the setups in another build, as an included build, and lists which tasks each IDE runs.
+
+`tools/check-errors.sh` makes small builds where preparing the library fails, in a task, in plugin code and in an artifact transform, and says what each IDE does with the error.
+
+## A fixed IntelliJ
+
+`tools/intellij-patch/IDEA-379056.patch` makes IntelliJ keep the sources that a project offers as a variant ([IDEA-379056](https://youtrack.jetbrains.com/issue/IDEA-379056)). It changes three files of IntelliJ's Gradle plugin.
+
+```sh
+tools/check-patched-intellij.sh                    # the setups
+BUILD=prototypes tools/check-patched-intellij.sh   # the prototypes, which then use no merged jar
+```
+
+This copies your IntelliJ to `.cache/intellij-patched`, downloads the three source files for its build from GitHub, applies the patch, compiles them into the copy, and runs the checks in it. Your IntelliJ isn't changed. The patch is for 2026.3.0.1 (build 263.7307.353) and may not apply to other versions.
 
 ## Real plugins
 
