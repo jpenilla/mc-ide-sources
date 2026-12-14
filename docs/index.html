@@ -1953,7 +1953,8 @@ outgoing.artifact(if (syncing) mergedJar else minecraftJar)</code></pre>
               It builds the project with Gradle, so tasks that Gradle knows about run, but sync
               tasks don’t. The first time you open a project, that can be too late: in three runs,
               Minecraft was missing in some of the setups where a task makes the jar, and not the
-              same ones each time. Opening the project again fixed that.
+              same ones each time. Opening the project again fixed all of them except
+              <code>module-by-task</code>.
             </p>
           </dd>
         </div>
