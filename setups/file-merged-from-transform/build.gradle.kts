@@ -1,4 +1,4 @@
-// The other way around: a transform changes a library's classes and sources, and a task puts both in one local jar.
+// The other way around: a transform changes a library's classes and sources, and a task puts both in one plain file.
 import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins { java; eclipse }

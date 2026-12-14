@@ -1,4 +1,4 @@
-// Repository filled by a task: the IDEs see an ordinary library with sources, but a task makes the jars.
+// Filled module: the IDEs see an ordinary library with sources, but a task makes the jars.
 plugins { id("minecraft-filled") }
 
 dependencies {

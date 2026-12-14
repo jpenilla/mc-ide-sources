@@ -667,10 +667,10 @@
               one click. <a href="#picks">What to pick</a>:
             </p>
             <p>
-              <b>Today: <a href="#local-file">Local file</a>.</b> A task makes the jar and its
-              sources jar, and the mod depends on the jar as a file, like with ModDevGradle. Gradle
-              can’t say which sources belong to a file, so the plugin has to tell each IDE. In
-              IntelliJ, that costs one click.
+              <b>Today: <a href="#local-file">File dependency</a>.</b> A task makes the jar and its
+              sources jar, and the mod depends on the jar as a plain file, like with ModDevGradle.
+              Gradle can’t say which sources belong to a plain file, so the plugin has to tell each
+              IDE. In IntelliJ, that costs one click.
             </p>
             <p>
               <b>Long term: <a href="#project-dependency">Project dependency</a>.</b> A task makes
@@ -993,9 +993,9 @@
             <td data-l="How Minecraft gets there">
               The plugin writes a module with empty jars, so the lookup finds something. A task
               later replaces them with the real ones. Gradle doesn’t know the library comes from
-              that task, so the plugin adds a second dependency that says so: an empty file
-              dependency that carries the task in the prototype, the same jar again as a plain file
-              in NeoGradle.
+              that task, so the plugin adds a second dependency that says so: a plain file that
+              carries the task. In the prototype that file is empty, and in NeoGradle it’s the same
+              jar again.
             </td>
             <td data-l="Real plugins">
               <a
@@ -1033,7 +1033,7 @@
             <td colspan="3"><b>Plain file</b></td>
           </tr>
           <tr id="local-file">
-            <th scope="row">Local file</th>
+            <th scope="row">File dependency</th>
             <td data-l="How Minecraft gets there">
               Tasks build both jars, and the mod depends on <code>files(task)</code>. The plugin
               tells each IDE where the sources are, in that IDE’s own way.
@@ -1184,7 +1184,7 @@
             </td>
           </tr>
           <tr>
-            <th scope="row"><a href="#local-file">Local file</a></th>
+            <th scope="row"><a href="#local-file">File dependency</a></th>
             <td class="half" data-l="IntelliJ">
               <b class="s c"><i></i>One click</b>
             </td>
@@ -1293,15 +1293,15 @@
           </dd>
         </div>
         <div>
-          <dt>Today<small>Local file</small></dt>
+          <dt>Today<small>File dependency</small></dt>
           <dd>
             In the IDEs you get the same as with Project dependency: one click in IntelliJ, and
             sources in Eclipse. Until those two issues are fixed, Project dependency has no
             advantage there, and takes more to set up. Its Eclipse hook has to add Minecraft and its
-            sources, while Local file’s only sets the sources, or isn’t needed at all with one
-            merged jar. Local file is also proven, as ModDevGradle and paperweight-userdev already
-            use it. What it can’t do is lose its workarounds: Gradle has no way to say which sources
-            belong to a plain file.
+            sources, while File dependency’s only sets the sources, or isn’t needed at all with one
+            merged jar. File dependency is also proven, as ModDevGradle and paperweight-userdev
+            already use it. What it can’t do is lose its workarounds: Gradle has no way to say which
+            sources belong to a plain file.
           </dd>
         </div>
         <div>
@@ -1463,8 +1463,8 @@
               module that a sync task makes is missing until the next sync (<a
                 href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-by-task"
                 ><code>module-by-task</code></a
-              >). Files and project outputs aren’t affected, because their path is known before they
-              exist. <b>Asked:</b>
+              >). Plain files and project outputs aren’t affected, because their path is known
+              before they exist. <b>Asked:</b>
               <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>
               <span class="tag">ours</span>.
             </p>
@@ -1675,7 +1675,7 @@
             when it makes the list for Buildship. It works for sources since Gradle 3.0 and
             Buildship 1.0.18. A Gradle developer pointed to it then, in answer to a
             <a href="https://discuss.gradle.org/t/18414">forum question</a> about the sources of a
-            local file. ModDevGradle
+            jar added as a file. ModDevGradle
             <a
               href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L58"
               >uses it</a
@@ -1866,9 +1866,9 @@
       <h2 id="transforms"><a href="#transforms">Transforms</a></h2>
       <p class="note t">
         Artifact transforms extend variants. Gradle picks a variant by its attributes, and a
-        transform makes one that doesn’t exist yet from one that does. So a transform isn’t another
-        thing Minecraft can be to Gradle. It’s a step on top of a module, a project’s outputs or a
-        local file. What differs is how much of the work is left for it:
+        transform makes one that doesn’t exist yet from one that does. So a transform isn’t a fourth
+        kind of jar. It’s a step on top of a module, a project output or a plain file. What differs
+        is how much of the work is left for it:
       </p>
       <dl class="facts">
         <div>
@@ -1959,16 +1959,16 @@
           </dd>
         </div>
         <div>
-          <dt>On a project’s outputs or a local file</dt>
+          <dt>On a project output or a plain file</dt>
           <dd>
             The sources attach as they do without a transform, with the same workarounds. With a
-            project’s outputs, IntelliJ gets the transformed classes and still no sources. With
+            project output, IntelliJ gets the transformed classes and still no sources. With
             <a href="#patched">IDEA-379056 fixed</a>, it gets the untransformed ones, so
             <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> matters here
             too (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/variants-self-transform"
               >variants-self-transform</a
-            >). With a local file, the sources jar isn’t a dependency, so no transform touches it.
+            >). With a plain file, the sources jar isn’t a dependency, so no transform touches it.
             The Eclipse hook has to ask Gradle for the transformed sources itself (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-eclipse-hook-transform"
               >file-eclipse-hook-transform</a
@@ -1982,7 +1982,7 @@
           <dt>Passing the result on</dt>
           <dd>
             A plugin can also get the transformed jars itself and hand them to the IDE another way,
-            such as a task that merges them into a local file (<a
+            such as a task that merges them into one plain file (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-from-transform"
               >file-merged-from-transform</a
             >). That’s rarely worth it, as the task could do the transform’s work itself.
@@ -2181,7 +2181,7 @@
               Tasks replace empty jars in a local repo. For compiling, it also
               <a
                 href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/extensions/dependency/replacement/ReplacementLogic.java#L245-L289"
-                >adds the same jar as a local file</a
+                >adds the same jar as a plain file</a
               >, which Gradle does link to the task.
             </td>
             <td class="half" data-l="IntelliJ">
@@ -2232,7 +2232,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Local file</b></td>
+            <td colspan="4"><b>Plain file</b></td>
           </tr>
           <tr>
             <th scope="row">ModDevGradle<small>2.0.150</small></th>
@@ -2353,7 +2353,7 @@
           </tr>
           <tr id="prototype-file">
             <th scope="row">
-              Local file<small
+              File dependency<small
                 ><a href="https://github.com/jpenilla/mc-ide-sources/tree/main/prototypes/file"
                   ><code>file</code></a
                 >: a task makes the jars, and the mod depends on the files. Like
@@ -2461,9 +2461,9 @@
           <dd>
             A mod shouldn’t pass on its own Minecraft. If it’s an
             <code>implementation</code> dependency, a published mod lists it, and nobody else can
-            download it. Only Local file avoids that, as Gradle never publishes files. In the same
-            build, Project dependency stops with a conflict, and Local file puts two Minecraft jars
-            on the runtime classpath. All five prototypes
+            download it. Only File dependency avoids that, as Gradle never publishes files. In the
+            same build, Project dependency stops with a conflict, and File dependency puts two
+            Minecraft jars on the runtime classpath. All five prototypes
             <a
               href="https://github.com/jpenilla/mc-ide-sources/blob/main/prototypes/build-logic/src/main/kotlin/MinecraftDependencies.kt"
               >add it to the classpaths directly</a
@@ -2753,10 +2753,10 @@
               href="https://discuss.gradle.org/t/attaching-java-source-jar-with-a-filecollection-dependency/45424"
               >asked</a
             >
-            how to give a file dependency its sources, found that a file can’t carry the attributes,
-            and switched to a <code>flatDir</code> repository so that Eclipse finds the sources by
-            name. That’s turning a file into a module. They reported the project’s own outputs
-            missing in Eclipse (<a href="https://github.com/eclipse-buildship/buildship/issues/1368"
+            how to give a plain file its sources, found that a file can’t carry the attributes, and
+            switched to a <code>flatDir</code> repository so that Eclipse finds the sources by name.
+            That turns the plain file into a module. They reported the project’s own outputs missing
+            in Eclipse (<a href="https://github.com/eclipse-buildship/buildship/issues/1368"
               >buildship#1368</a
             >). And in
             <a href="https://github.com/gradle/gradle/issues/38881">gradle#38881</a> (2026, closed
@@ -2772,7 +2772,7 @@
           </dd>
         </div>
         <div>
-          <dt>Local files in Eclipse</dt>
+          <dt>Plain files in Eclipse</dt>
           <dd>
             The oldest form of this problem. In
             <a href="https://discuss.gradle.org/t/18414">2016</a> and
@@ -2809,7 +2809,7 @@
         <div>
           <dt>Gradle’s own API</dt>
           <dd>
-            <code>gradleApi()</code> is a local jar that Gradle generates. IntelliJ
+            <code>gradleApi()</code> is a jar that Gradle generates on your machine. IntelliJ
             <a
               href="https://github.com/JetBrains/intellij-community/blob/fc9c480c368319c10530daf17966abca2d1f459c/plugins/gradle/src/org/jetbrains/plugins/gradle/service/project/GradleProjectResolverUtil.java#L571-L622"
               >has special code</a
@@ -2833,7 +2833,7 @@
           <dt>Plain files in IntelliJ</dt>
           <dd>
             Since IntelliJ 2026.1, Gradle looks up sources during the sync, and the old Download
-            link is gone for Gradle libraries. A jar added as a file then has neither:
+            link is gone for Gradle libraries. A jar added as a plain file then has neither:
             <a href="https://youtrack.jetbrains.com/issue/IDEA-396743">IDEA-396743</a> (Dec 2026),
             where JetBrains’ support assistant answers that “local jars have no repository
             coordinates, so sync can’t find their sources either”. In 2016,
@@ -2891,7 +2891,8 @@
               >
             </th>
             <td data-l="What it would change">
-              Local file needs no merged jar. The first makes it automatic, the second one click.
+              File dependency needs no merged jar. The first makes it automatic, the second one
+              click.
             </td>
             <td data-l="Status">Open since Sep 2024 and Jun 2024.</td>
           </tr>
@@ -3182,7 +3183,7 @@
           </tr>
           <tr>
             <th scope="row">Sources for a plain file, in Gradle</th>
-            <td data-l="What it would change">Local file would need no IDE-specific code.</td>
+            <td data-l="What it would change">File dependency would need no IDE-specific code.</td>
             <td data-l="Status">
               Gradle’s answer to this need already exists: a project’s variants, which is Project
               dependency. <a href="https://github.com/gradle/gradle/issues/13044">gradle#13044</a>,
@@ -3345,7 +3346,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Project dependency</b></td>
+            <td colspan="4"><b>Project output</b></td>
           </tr>
           <tr>
             <th scope="row">
@@ -3472,7 +3473,7 @@
             </td>
           </tr>
           <tr class="g">
-            <td colspan="4"><b>Local file</b></td>
+            <td colspan="4"><b>Plain file</b></td>
           </tr>
           <tr>
             <th scope="row">

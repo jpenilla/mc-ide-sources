@@ -1,4 +1,4 @@
-// A local jar, with a hook that tells Eclipse where the sources are. What ModDevGradle does for Eclipse.
+// A plain file, with a hook that tells Eclipse where the sources are. What ModDevGradle does for Eclipse.
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 

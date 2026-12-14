@@ -1,4 +1,4 @@
-// Module: Mojang's jar is a normal library, and artifact transforms do the rest. No tasks and no sync hook.
+// Transformed module: Mojang's jar is a normal library, and artifact transforms do the rest. No tasks and no sync hook.
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library

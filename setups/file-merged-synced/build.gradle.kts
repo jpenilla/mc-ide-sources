@@ -1,4 +1,4 @@
-// One local jar holding classes and sources, with its task added to the sync in both IDEs.
+// One plain file holding classes and sources, with its task added to the sync in both IDEs.
 // In IntelliJ, that's what paperweight-userdev and ModDevGradle do.
 plugins { id("fake-tasks") }
 

@@ -1,4 +1,4 @@
-// Local file: the mod depends directly on the jar files. Like ModDevGradle.
+// File dependency: the mod depends directly on the jar files. Like ModDevGradle.
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Library
 

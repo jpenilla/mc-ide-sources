@@ -1,4 +1,4 @@
-// Finished jars: Gradle prepares both jars when it looks up Minecraft, so IDEs see a normal library. No tasks. Like ForgeGradle 7.
+// Finished module: Gradle prepares both jars when it looks up Minecraft, so IDEs see a normal library. No tasks. Like ForgeGradle 7.
 plugins { id("minecraft-ready") }
 
 dependencies {
