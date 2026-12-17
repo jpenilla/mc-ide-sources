@@ -18,6 +18,6 @@ include(
     "file-sibling", "file-sibling-transform",
     "file-eclipse-hook", "file-eclipse-hook-transform",
     "file-merged", "file-merged-synced", "file-merged-transform", "file-merged-from-transform",
-    "file-merged-idea-task", "file-merged-idea-ext",
+    "file-merged-idea-task", "file-merged-idea-ext", "file-merged-idea-ext-before",
     "sourceset", "sourceset-synced",
 )
