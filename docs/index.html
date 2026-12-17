@@ -717,8 +717,8 @@
           <dt>What was tested</dt>
           <dd>
             Minecraft 26.1 and newer, which isn’t obfuscated, with IntelliJ IDEA 2026.3.0.1, Eclipse
-            2026-12 and Gradle 9.9.4, as of 13 December 2026. Each result comes from a setup,
-            prototype or script in
+            2026-12 (Buildship 3.1.12) and Gradle 9.9.4, as of 13 December 2026. Each result comes
+            from a setup, prototype or script in
             <a href="https://github.com/jpenilla/mc-ide-sources/">the repo</a>, which you can run
             yourself (<a href="#testing">Testing</a>). Each reason links to the code it comes from.
             Posts marked <span class="tag">ours</span> were written during this research.
@@ -1407,7 +1407,7 @@
             <p>
               The start parameter is the list of tasks the build was asked to run. Plugins check the
               <code>idea.sync.active</code> system property and add their task to it (<a
-                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L74"
+                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L75"
                 >ModDevGradle</a
               >,
               <a
@@ -1458,6 +1458,9 @@
             can run a task after the sync, but the classes are missing until it finishes (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
               ><code>file-merged-idea-ext</code></a
+            >). Its trigger for before the sync doesn’t run on a first import (<a
+              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext-before"
+              ><code>file-merged-idea-ext-before</code></a
             >).
           </dd>
         </div>
@@ -1510,7 +1513,7 @@
             <p>
               <b>Eclipse:</b> the included build’s sync tasks don’t run. Gradle
               <a
-                href="https://github.com/gradle/gradle/blob/v9.9.4/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/tooling/RunEclipseTasksBuilder.java"
+                href="https://github.com/gradle/gradle/blob/2ba2e7612d71111c28a471d1c68e0a7bf8605a7c/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/tooling/RunEclipseTasksBuilder.java"
                 >only collects them</a
               >
               from the build it was asked about. Reported to Buildship in 2020 as
@@ -1811,7 +1814,7 @@
             <a href="https://youtrack.jetbrains.com/issue/IDEA-252320">IDEA-252320</a> are this
             case. If the project has any Ivy repository, IntelliJ
             <a
-              href="https://github.com/JetBrains/intellij-community/blob/263.7307/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java#L403"
+              href="https://github.com/JetBrains/intellij-community/blob/a54a61a9f4d105ee46d7a538a8ad4c3a453abe37/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/GradleDependencyResolver.java#L403"
               >uses its older lookup</a
             >
             by file name for every library, which never runs transforms.
@@ -2267,7 +2270,7 @@
             <td class="half" data-l="IntelliJ">
               <b class="s c"><i></i>One click</b>Its neoForgeIdeSync task is
               <a
-                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L74"
+                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L75"
                 >added to Gradle’s task list</a
               >
               during a sync. You click again after an update (<a href="#click">why</a>).
@@ -3607,6 +3610,19 @@
               file-merged-synced, but the gradle-idea-ext plugin runs the task after the sync
             </td>
             <td class="half" data-l="IntelliJ">One click</td>
+            <td class="half" data-l="Eclipse">Sources</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext-before"
+                ><code>file-merged-idea-ext-before</code></a
+              >
+            </th>
+            <td data-l="What it is">
+              file-merged-idea-ext, but with the plugin’s trigger for before the sync
+            </td>
+            <td class="half" data-l="IntelliJ">Minecraft missing. Once built, one click.</td>
             <td class="half" data-l="Eclipse">Sources</td>
           </tr>
           <tr>
