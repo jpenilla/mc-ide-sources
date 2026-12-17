@@ -1446,7 +1446,7 @@
         <div>
           <dt>IntelliJ: other tricks</dt>
           <dd>
-            Both work, but neither is better. IntelliJ runs any task whose name starts with
+            Two work, but neither is better. IntelliJ runs any task whose name starts with
             <a
               href="https://github.com/JetBrains/intellij-community/blob/b292be249ff38fbe54bfe232e12e6db6423cf678/plugins/kotlin/gradle/gradle-tooling/impl/src/org/jetbrains/kotlin/idea/gradleTooling/PrepareKotlinIdeaImportTaskModelBuilder.kt#L81-L87"
               ><code>prepareKotlinIdeaImport</code></a
@@ -1458,7 +1458,8 @@
             can run a task after the sync, but the classes are missing until it finishes (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
               ><code>file-merged-idea-ext</code></a
-            >). Its trigger for before the sync doesn’t run on a first import (<a
+            >). A third doesn’t work: the same plugin’s trigger for before the sync doesn’t run on a
+            first import (<a
               href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext-before"
               ><code>file-merged-idea-ext-before</code></a
             >).
