@@ -42,7 +42,7 @@
       main {
         max-width: 1180px;
         margin: auto;
-        padding: 0 max(3vw, 16px) 36px;
+        padding: 0 clamp(16px, 3vw, 40px) 36px;
       }
       h1 {
         font-size: min(32px, 8.2vw);
@@ -378,10 +378,6 @@
       }
       td > :last-child {
         margin-bottom: 0;
-      }
-      /* A second result in the same cell. */
-      .or {
-        margin-top: 8px;
       }
       .key li {
         grid-template-columns: 200px minmax(0, 1fr);
@@ -807,8 +803,7 @@
               <b>variants</b>, told apart by labels called attributes: “library” and “sources”.
             </td>
             <td data-l="Do the IDEs read that?">
-              <b class="no">Not yet.</b> IntelliJ drops the sources. Eclipse doesn’t get the jar at
-              all.
+              <b class="no">Not yet</b> (<a href="#map">below</a>).
             </td>
           </tr>
           <tr id="kind-file">
@@ -839,11 +834,10 @@
         IntelliJ runs its own code inside Gradle and reads each classpath itself. Eclipse’s Gradle
         support, Buildship, gets a finished list from Gradle’s <code>eclipse</code> plugin, so
         what’s missing in Eclipse is mostly Gradle’s to fix. The table shows what you see if a
-        plugin adds nothing. The first three rows go by kind, once the jar exists. The last two go
-        on top of a kind: a task that makes the jar, until it has run, and a transform that changes
-        it. Each gap has a workaround that plugins use today. “Fix” names an issue that would close
-        the gap. Where there is none, a workaround stays. <a href="#gaps">In the way</a> has the
-        details.
+        plugin adds nothing: first by kind, once the jar exists, then for two things that can come
+        on top of any kind. Each gap has a workaround that plugins use today. “Fix” names an issue
+        that would close the gap. Where there is none, a workaround stays.
+        <a href="#gaps">In the way</a> has the details.
       </p>
       <table class="map">
         <colgroup>
@@ -853,12 +847,15 @@
         </colgroup>
         <thead>
           <tr>
-            <th scope="col">The jar comes from</th>
+            <th scope="col">The jar is</th>
             <th scope="col">IntelliJ</th>
             <th scope="col">Eclipse</th>
           </tr>
         </thead>
         <tbody>
+          <tr class="g">
+            <td colspan="3"><b>By kind</b>, once the jar exists</td>
+          </tr>
           <tr>
             <th scope="row">A module dependency</th>
             <td class="half" data-l="IntelliJ">
@@ -908,11 +905,15 @@
               >
             </td>
           </tr>
+          <tr class="g">
+            <td colspan="3"><b>On top of any kind</b></td>
+          </tr>
           <tr>
             <th scope="row">
-              A jar that a task makes<small
-                >A project or file dependency, or Filled module’s jars. Naming the task is a
-                workaround too: a sync could <a href="#no-way-in">build what it lists</a>.</small
+              Made by a task<small
+                >Usually a project or file dependency. A module too, if a task fills in its jars
+                later (<a href="#filled">Filled module</a>). Until the task has run, Minecraft isn’t
+                there.</small
               >
             </th>
             <td data-l="IntelliJ">
@@ -925,15 +926,24 @@
               >
             </td>
             <td data-l="Eclipse">
-              <b class="s m"><i></i>Minecraft missing</b>The task isn’t run, unless the build names
-              it in Gradle’s <a href="#sync-tasks">sync tasks</a> setting.
+              <b class="s m"><i></i>Minecraft missing</b>The task isn’t run.
+              <small
+                >Today: <a href="#sync-tasks">sync tasks</a>, but too late for a module, and not in
+                an included build. Fix:
+                <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>
+                <span class="tag">ours</span>,
+                <a href="https://github.com/eclipse-buildship/buildship/issues/1038"
+                  >buildship#1038</a
+                >.</small
+              >
             </td>
           </tr>
           <tr>
             <th scope="row">
-              A jar that a transform changes<small
-                >Of any kind (<a href="#transforms">Transforms</a>). Only a module’s result changes,
-                as <a href="#sources-transform">neither IDE asks for transformed sources</a>.
+              Changed by a transform<small
+                >Only a module’s result changes, as
+                <a href="#sources-transform">neither IDE asks for transformed sources</a>
+                (<a href="#transforms">Transforms</a>).
                 <a href="#transform-other">On a project or file dependency</a> there are none yet to
                 get wrong.</small
               >
@@ -1149,7 +1159,8 @@
             </td>
             <td data-l="What stays for good">
               The empty jars and the second dependency. Gradle sees fakes until the task has run.
-              <a href="#sync-tasks">Sync tasks</a> for Eclipse.
+              Naming its task for the sync: <a href="#sync-tasks">sync tasks</a> for Eclipse, and
+              the same kind of setting for IntelliJ.
             </td>
           </tr>
           <tr>
@@ -1182,10 +1193,6 @@
             <th scope="row"><a href="#project-dependency">Project dependency</a></th>
             <td class="half" data-l="IntelliJ">
               <b class="s c"><i></i>One click</b>
-              <div class="or">
-                <b class="s y"><i></i>Sources</b
-                ><small><a href="#patched">With IDEA-379056 fixed</a>.</small>
-              </div>
             </td>
             <td class="half" data-l="Eclipse">
               <b class="s y"><i></i>Sources</b>
@@ -1206,10 +1213,7 @@
                 </li>
               </ul>
             </td>
-            <td data-l="What stays for good">
-              Only naming its tasks for the sync: <a href="#sync-tasks">sync tasks</a> for Eclipse,
-              and the same kind of setting for IntelliJ.
-            </td>
+            <td data-l="What stays for good">Only naming its tasks for the sync.</td>
           </tr>
           <tr>
             <th scope="row"><a href="#local-file">File dependency</a></th>
@@ -1225,16 +1229,12 @@
                   <a href="#start-parameter">The start parameter</a>, for IntelliJ, until
                   <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>.
                 </li>
-                <li>
-                  <a href="#merged">One merged jar</a>, for IntelliJ, until
-                  <a href="https://youtrack.jetbrains.com/issue/IDEA-359359">IDEA-359359</a>.
-                </li>
               </ul>
             </td>
             <td data-l="What stays for good">
               Telling each IDE where the sources are, because Gradle can’t:
-              <a href="#hook">the classpath hook</a> in Eclipse, and a guess by file name in
-              IntelliJ. Sync tasks, as above.
+              <a href="#hook">the classpath hook</a> in Eclipse, and
+              <a href="#merged">one merged jar</a> in IntelliJ. Naming its tasks for the sync.
             </td>
           </tr>
         </tbody>
@@ -1283,7 +1283,8 @@
                 href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-patched-gradle.sh"
                 ><code>check-patched-gradle.sh</code></a
               >
-              repeat it, and <a href="#testing">Testing</a> has every setup.
+              repeat it, and <a href="#testing">Testing</a> has every setup. The other four
+              prototypes showed the same as today.
             </p>
           </dd>
         </div>
@@ -1338,7 +1339,7 @@
             It’s the only approach with a task where the sources attach by themselves in both IDEs
             today, because the IDEs read a module’s sources. But it’s more of a hack. Gradle sees
             empty jars until the task has run, and has to be told separately which task fills them.
-            No fix would change that.
+            Only a repository that tasks fill would change that, and Gradle has none.
           </dd>
         </div>
         <div>
@@ -1384,181 +1385,10 @@
 
       <h2 id="gaps"><a href="#gaps">In the way</a></h2>
       <p class="note t">
-        Each gap from <a href="#map">the table above</a>: what happens, what plugins do about it
-        today, and who was asked to fix it. <a href="#issues">Issues</a> has the status of each
-        request.
+        Each gap from <a href="#map">the table above</a>, in its order: what happens, what plugins
+        do about it today, and who was asked to fix it. <a href="#issues">Issues</a> has the status
+        of each request.
       </p>
-
-      <h3 id="build">A sync doesn’t build the jar</h3>
-      <p class="note t">
-        Gradle knows which task makes a file, but only runs it when another task needs the file. A
-        sync just asks for paths, so nothing runs (<a
-          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged"
-          ><code>file-merged</code></a
-        >). The build has to name the task itself, in a different way for each IDE (<a
-          href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/RunOnSync.kt"
-          ><code>RunOnSync.kt</code></a
-        >).
-      </p>
-      <dl class="facts">
-        <div id="start-parameter">
-          <dt>IntelliJ: the start parameter</dt>
-          <dd>
-            <p>
-              The start parameter is the list of tasks the build was asked to run. Plugins check the
-              <code>idea.sync.active</code> system property and add their task to it (<a
-                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L75"
-                >ModDevGradle</a
-              >,
-              <a
-                href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/PaperweightUser.kt#L185-L190"
-                >paperweight-userdev</a
-              >,
-              <a
-                href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/conventions/ConventionConfigurator.java#L96-L129"
-                >NeoGradle</a
-              >). All three, and the prototypes, use <code>DefaultTaskExecutionRequest</code> for
-              it, an internal Gradle class (<a
-                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-synced"
-                ><code>file-merged-synced</code></a
-              >).
-            </p>
-            <p>
-              With Isolated Projects, changing the start parameter this late is reported as a
-              violation since Gradle 9.7 (<a href="https://github.com/gradle/gradle/pull/38152"
-                >gradle#38152</a
-              >). Adding tasks is exempt for now, because Gradle’s own Eclipse sync and IntelliJ’s
-              Kotlin script support do the same. A Gradle pull request, since closed, says those
-              “will likely need a public replacement API” (<a
-                href="https://github.com/gradle/gradle/pull/38179"
-                >gradle#38179</a
-              >).
-            </p>
-            <p>
-              <b>Asked:</b> <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>
-              <span class="tag">ours</span>, for a setting like Eclipse’s. At JetBrains,
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-176770">IDEA-176770</a> and
-              <a href="https://youtrack.jetbrains.com/issue/IDEA-160605">IDEA-160605</a> ask for the
-              same.
-            </p>
-          </dd>
-        </div>
-        <div>
-          <dt>IntelliJ: other tricks</dt>
-          <dd>
-            Two work, but neither is better. IntelliJ runs any task whose name starts with
-            <a
-              href="https://github.com/JetBrains/intellij-community/blob/b292be249ff38fbe54bfe232e12e6db6423cf678/plugins/kotlin/gradle/gradle-tooling/impl/src/org/jetbrains/kotlin/idea/gradleTooling/PrepareKotlinIdeaImportTaskModelBuilder.kt#L81-L87"
-              ><code>prepareKotlinIdeaImport</code></a
-            >, which is meant for Kotlin (<a
-              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-task"
-              ><code>file-merged-idea-task</code></a
-            >). JetBrains’
-            <a href="https://github.com/JetBrains/gradle-idea-ext-plugin">gradle-idea-ext</a> plugin
-            can run a task after the sync, but the classes are missing until it finishes (<a
-              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
-              ><code>file-merged-idea-ext</code></a
-            >). A third doesn’t work: the same plugin’s trigger for before the sync doesn’t run on a
-            first import (<a
-              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext-before"
-              ><code>file-merged-idea-ext-before</code></a
-            >).
-          </dd>
-        </div>
-        <div id="sync-tasks">
-          <dt>Eclipse: sync tasks</dt>
-          <dd>
-            <p>
-              <a
-                href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/EclipseModel.java#L281-L293"
-                ><code>eclipse.synchronizationTasks</code></a
-              >
-              is a Gradle setting, added for
-              <a href="https://github.com/eclipse-buildship/buildship/issues/265">buildship#265</a>.
-              Buildship asks Gradle to run those tasks at the start of each sync. The language
-              server that <a href="#editors">other editors</a> use runs them too.
-              <a
-                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L46"
-                >ModDevGradle</a
-              >
-              and NeoGradle use it. It has two bugs.
-            </p>
-            <p id="early-lookup">
-              <b>Too late for a module.</b> Since Gradle 5.6, Eclipse also asks which closed
-              projects need building, and to answer, Gradle
-              <a
-                href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java"
-                >works out the whole classpath</a
-              >
-              before the sync tasks have run. It then reuses that for the rest of the sync. So a
-              module that a sync task makes is missing until the next sync (<a
-                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-by-task"
-                ><code>module-by-task</code></a
-              >). File and project dependencies aren’t affected, because their path is known before
-              they exist. <b>Asked:</b>
-              <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>
-              <span class="tag">ours</span>.
-            </p>
-            <p><b>Not in an included build.</b> See below.</p>
-          </dd>
-        </div>
-        <div id="included-builds">
-          <dt>Included builds</dt>
-          <dd>
-            <p>
-              If the mod’s build is included in another build, neither way works as it is (<a
-                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-included.sh"
-                ><code>check-included.sh</code></a
-              >).
-            </p>
-            <p>
-              <b>Eclipse:</b> the included build’s sync tasks don’t run. Gradle
-              <a
-                href="https://github.com/gradle/gradle/blob/2ba2e7612d71111c28a471d1c68e0a7bf8605a7c/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/tooling/RunEclipseTasksBuilder.java"
-                >only collects them</a
-              >
-              from the build it was asked about. Reported to Buildship in 2020 as
-              <a href="https://github.com/eclipse-buildship/buildship/issues/1038">buildship#1038</a
-              >, which is still open.
-              <a
-                href="https://github.com/eclipse-buildship/buildship/issues/1038#issuecomment-7691402736"
-                >Our comment</a
-              >
-              there names the cause.
-            </p>
-            <p>
-              <b>IntelliJ:</b> a task added to the included build’s own start parameter does
-              nothing, because that isn’t the one that runs. Adding it to the outermost build’s,
-              with the project’s <code>buildTreePath</code>, works. The setups and the prototypes do
-              that. ModDevGradle, paperweight-userdev and NeoGradle change their own build’s. A task
-              named <code>prepareKotlinIdeaImport…</code> runs there too.
-            </p>
-          </dd>
-        </div>
-        <div id="no-way-in">
-          <dt>A sync that builds what it lists</dt>
-          <dd>
-            Then a build wouldn’t have to name any task.
-            <a href="https://youtrack.jetbrains.com/issue/IDEA-167533">IDEA-167533</a> asked
-            IntelliJ for that in 2017. JetBrains answered in 2022 that it’s Gradle’s job. We found
-            no Gradle issue for it by itself. It’s the last paragraph of
-            <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>. Two Gradle
-            bugs are about the cause: reading a classpath while configuring gives paths to files
-            that may not exist yet (<a href="https://github.com/gradle/gradle/issues/26155"
-              >gradle#26155</a
-            >, and <a href="https://github.com/gradle/gradle/issues/19707">gradle#19707</a> with
-            transforms). Gradle is also asking when a sync needs tasks at all (<a
-              href="https://github.com/gradle/gradle/issues/39383"
-              >gradle#39383</a
-            >, with
-            <a href="https://github.com/gradle/gradle/issues/39383#issuecomment-7667380437"
-              >our comment</a
-            >), and the draft
-            <a href="https://github.com/gradle/gradle/pull/39467">gradle#39467</a> tries making its
-            own IntelliJ model in a task, with the classpath as an input.
-          </dd>
-        </div>
-      </dl>
 
       <h3 id="sources-intellij">IntelliJ only keeps a module’s sources</h3>
       <p class="note t">
@@ -1801,6 +1631,202 @@
         </div>
       </dl>
 
+      <h3 id="build">A sync doesn’t build the jar</h3>
+      <p class="note t">
+        Gradle knows which task makes a file, but only runs it when another task needs the file. A
+        sync just asks for paths, so nothing runs (<a
+          href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged"
+          ><code>file-merged</code></a
+        >). The build has to name the task itself, in a different way for each IDE (<a
+          href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/build-logic/src/main/kotlin/RunOnSync.kt"
+          ><code>RunOnSync.kt</code></a
+        >).
+      </p>
+      <dl class="facts">
+        <div id="start-parameter">
+          <dt>IntelliJ: the start parameter</dt>
+          <dd>
+            <p>
+              The start parameter is the list of tasks the build was asked to run. Plugins check the
+              <code>idea.sync.active</code> system property and add their task to it (<a
+                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/IntelliJIntegration.java#L66-L75"
+                >ModDevGradle</a
+              >,
+              <a
+                href="https://github.com/PaperMC/paperweight/blob/cc963e48a8a88d4061288f3fb5b8ae631ddc8d82/paperweight-userdev/src/main/kotlin/io/papermc/paperweight/userdev/PaperweightUser.kt#L185-L190"
+                >paperweight-userdev</a
+              >,
+              <a
+                href="https://github.com/neoforged/NeoGradle/blob/910f7d13ec81469496f3f33ae681bdccc8ec7a0d/common/src/main/java/net/neoforged/gradle/common/conventions/ConventionConfigurator.java#L96-L129"
+                >NeoGradle</a
+              >). All three, and the prototypes, use <code>DefaultTaskExecutionRequest</code> for
+              it, an internal Gradle class (<a
+                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-synced"
+                ><code>file-merged-synced</code></a
+              >).
+            </p>
+            <p>
+              With Isolated Projects, changing the start parameter this late is reported as a
+              violation since Gradle 9.7 (<a href="https://github.com/gradle/gradle/pull/38152"
+                >gradle#38152</a
+              >). Adding tasks is exempt for now, because Gradle’s own Eclipse sync and IntelliJ’s
+              Kotlin script support do the same. A Gradle pull request, since closed, says those
+              “will likely need a public replacement API” (<a
+                href="https://github.com/gradle/gradle/pull/38179"
+                >gradle#38179</a
+              >).
+            </p>
+            <p>
+              <b>Asked:</b> <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>
+              <span class="tag">ours</span>, for a setting like Eclipse’s. At JetBrains,
+              <a href="https://youtrack.jetbrains.com/issue/IDEA-176770">IDEA-176770</a> and
+              <a href="https://youtrack.jetbrains.com/issue/IDEA-160605">IDEA-160605</a> ask for the
+              same.
+            </p>
+          </dd>
+        </div>
+        <div>
+          <dt>IntelliJ: other tricks</dt>
+          <dd>
+            Two work, but neither is better. IntelliJ runs any task whose name starts with
+            <a
+              href="https://github.com/JetBrains/intellij-community/blob/b292be249ff38fbe54bfe232e12e6db6423cf678/plugins/kotlin/gradle/gradle-tooling/impl/src/org/jetbrains/kotlin/idea/gradleTooling/PrepareKotlinIdeaImportTaskModelBuilder.kt#L81-L87"
+              ><code>prepareKotlinIdeaImport</code></a
+            >, which is meant for Kotlin (<a
+              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-task"
+              ><code>file-merged-idea-task</code></a
+            >). JetBrains’
+            <a href="https://github.com/JetBrains/gradle-idea-ext-plugin">gradle-idea-ext</a> plugin
+            can run a task after the sync, but the classes are missing until it finishes (<a
+              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext"
+              ><code>file-merged-idea-ext</code></a
+            >). A third doesn’t work: the same plugin’s trigger for before the sync doesn’t run on a
+            first import (<a
+              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/file-merged-idea-ext-before"
+              ><code>file-merged-idea-ext-before</code></a
+            >).
+          </dd>
+        </div>
+        <div id="sync-tasks">
+          <dt>Eclipse: sync tasks</dt>
+          <dd>
+            <p>
+              <a
+                href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/eclipse/model/EclipseModel.java#L281-L293"
+                ><code>eclipse.synchronizationTasks</code></a
+              >
+              is a Gradle setting, added for
+              <a href="https://github.com/eclipse-buildship/buildship/issues/265">buildship#265</a>.
+              Buildship asks Gradle to run those tasks at the start of each sync. The language
+              server that <a href="#editors">other editors</a> use runs them too.
+              <a
+                href="https://github.com/neoforged/ModDevGradle/blob/b1a410298723a2ae35e1985e1829453c04b39b6b/src/main/java/net/neoforged/moddevgradle/internal/EclipseIntegration.java#L46"
+                >ModDevGradle</a
+              >
+              and NeoGradle use it. It has two bugs.
+            </p>
+            <p id="early-lookup">
+              <b>Too late for a module.</b> Since Gradle 5.6, Eclipse also asks which closed
+              projects need building, and to answer, Gradle
+              <a
+                href="https://github.com/gradle/gradle/blob/c8e6970d129b5b0a99b409cb542bb20bf63ffbed/platforms/ide/ide-plugins/src/main/java/org/gradle/plugins/ide/internal/tooling/RunBuildDependenciesTaskBuilder.java"
+                >works out the whole classpath</a
+              >
+              before the sync tasks have run. It then reuses that for the rest of the sync. So a
+              module that a sync task makes is missing until the next sync (<a
+                href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-by-task"
+                ><code>module-by-task</code></a
+              >). File and project dependencies aren’t affected, because their path is known before
+              they exist. <b>Asked:</b>
+              <a href="https://github.com/gradle/gradle/issues/40285">gradle#40285</a>
+              <span class="tag">ours</span>.
+            </p>
+            <p><b>Not in an included build.</b> See below.</p>
+          </dd>
+        </div>
+        <div id="included-builds">
+          <dt>Included builds</dt>
+          <dd>
+            <p>
+              If the mod’s build is included in another build, neither way works as it is (<a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-included.sh"
+                ><code>check-included.sh</code></a
+              >).
+            </p>
+            <p>
+              <b>Eclipse:</b> the included build’s sync tasks don’t run. Gradle
+              <a
+                href="https://github.com/gradle/gradle/blob/2ba2e7612d71111c28a471d1c68e0a7bf8605a7c/platforms/ide/ide/src/main/java/org/gradle/plugins/ide/internal/tooling/RunEclipseTasksBuilder.java"
+                >only collects them</a
+              >
+              from the build it was asked about. Reported to Buildship in 2020 as
+              <a href="https://github.com/eclipse-buildship/buildship/issues/1038">buildship#1038</a
+              >, which is still open.
+              <a
+                href="https://github.com/eclipse-buildship/buildship/issues/1038#issuecomment-7691402736"
+                >Our comment</a
+              >
+              there names the cause.
+            </p>
+            <p>
+              <b>IntelliJ:</b> a task added to the included build’s own start parameter does
+              nothing, because that isn’t the one that runs. Adding it to the outermost build’s,
+              with the project’s <code>buildTreePath</code>, works. The setups and the prototypes do
+              that. ModDevGradle, paperweight-userdev and NeoGradle change their own build’s. A task
+              named <code>prepareKotlinIdeaImport…</code> runs there too.
+            </p>
+          </dd>
+        </div>
+        <div id="no-way-in">
+          <dt>A sync that builds what it lists</dt>
+          <dd>
+            Then a build wouldn’t have to name any task.
+            <a href="https://youtrack.jetbrains.com/issue/IDEA-167533">IDEA-167533</a> asked
+            IntelliJ for that in 2017. JetBrains answered in 2022 that it’s Gradle’s job. We found
+            no Gradle issue for it by itself. It’s the last paragraph of
+            <a href="https://github.com/gradle/gradle/issues/40283">gradle#40283</a>. Two Gradle
+            bugs are about the cause: reading a classpath while configuring gives paths to files
+            that may not exist yet (<a href="https://github.com/gradle/gradle/issues/26155"
+              >gradle#26155</a
+            >, and <a href="https://github.com/gradle/gradle/issues/19707">gradle#19707</a> with
+            transforms). Gradle is also asking when a sync needs tasks at all (<a
+              href="https://github.com/gradle/gradle/issues/39383"
+              >gradle#39383</a
+            >, with
+            <a href="https://github.com/gradle/gradle/issues/39383#issuecomment-7667380437"
+              >our comment</a
+            >), and the draft
+            <a href="https://github.com/gradle/gradle/pull/39467">gradle#39467</a> tries making its
+            own IntelliJ model in a task, with the classpath as an input.
+          </dd>
+        </div>
+      </dl>
+
+      <h3 id="transformed-sources">Neither IDE asks for transformed sources</h3>
+      <dl class="facts">
+        <div id="sources-transform">
+          <dt>On a module</dt>
+          <dd>
+            IntelliJ asks for sources with
+            <a
+              href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java#L145-L153"
+              >its own fixed attributes</a
+            >, not the classpath’s, so a custom attribute never reaches them (<a
+              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-transform"
+              ><code>module-transform</code></a
+            >). Gradle’s lookup for Eclipse goes by name and runs no transforms. <b>Today:</b>
+            <a href="#bundling">the bundling trick</a> for IntelliJ. For Eclipse, the classpath hook
+            <a
+              href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
+              >asks Gradle for the transformed sources</a
+            >
+            and sets them. <b>Asked:</b>
+            <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> and
+            <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.
+          </dd>
+        </div>
+      </dl>
+
       <h3 id="modules">Modules, in detail</h3>
       <dl class="facts">
         <div>
@@ -1844,27 +1870,6 @@
             >). Gradle <a href="https://github.com/gradle/gradle/issues/25861">says</a> ignoring
             that file is intended in this legacy API, which it
             <a href="https://github.com/gradle/gradle/issues/26365">plans to remove</a>.
-          </dd>
-        </div>
-        <div id="sources-transform">
-          <dt>With a transform</dt>
-          <dd>
-            Neither IDE asks for transformed sources. IntelliJ asks for sources with
-            <a
-              href="https://github.com/JetBrains/intellij-community/blob/55b928c002d02caaa163b1ed3b9d3cfb8a4b0538/plugins/gradle/tooling-extension-impl/src/com/intellij/gradle/toolingExtension/impl/model/dependencyModel/auxiliary/AuxiliaryArtifactResolverImpl.java#L145-L153"
-              >its own fixed attributes</a
-            >, not the classpath’s, so a custom attribute never reaches them (<a
-              href="https://github.com/jpenilla/mc-ide-sources/tree/main/setups/module-transform"
-              ><code>module-transform</code></a
-            >). Gradle’s lookup for Eclipse goes by name and runs no transforms. <b>Today:</b>
-            <a href="#bundling">the bundling trick</a> for IntelliJ. For Eclipse, the classpath hook
-            <a
-              href="https://github.com/jpenilla/mc-ide-sources/blob/main/setups/module-generated-bundling-eclipse-hook/build.gradle.kts"
-              >asks Gradle for the transformed sources</a
-            >
-            and sets them. <b>Asked:</b>
-            <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a> and
-            <a href="https://github.com/gradle/gradle/issues/35065">gradle#35065</a>.
           </dd>
         </div>
       </dl>
@@ -2456,10 +2461,8 @@
         </tbody>
       </table>
       <p class="note t">
-        These are the same results as in <a href="#results">What each one gets today</a>. All five
-        were also run <a href="#patched">with the issues fixed</a>. There, <code>variants</code> got
-        its sources in both IDEs without its merged jar and classpath hook, and the other four
-        showed the same as today.
+        These are the same results as in <a href="#results">What each one gets today</a>, which also
+        has them <a href="#patched">with the issues fixed</a>.
       </p>
       <h3 id="mods">Mods that use other mods</h3>
       <dl class="facts">
@@ -2878,7 +2881,7 @@
       <h2 id="issues"><a href="#issues">Issues</a></h2>
       <p class="note t">
         Every request from <a href="#gaps">In the way</a>, by who would have to fix it. Status is as
-        of 13 December 2026.
+        of 20 December 2026.
       </p>
       <table class="owners">
         <colgroup>
@@ -2933,10 +2936,7 @@
               <a href="https://youtrack.jetbrains.com/issue/IDEA-254862">IDEA-254862</a
               ><small><a href="#sources-transform">Transforms on sources</a></small>
             </th>
-            <td data-l="What it would change">
-              A transform on a module needs no bundling trick. With IDEA-379056 fixed, one on a
-              project dependency needs this too.
-            </td>
+            <td data-l="What it would change">A transform on a module needs no bundling trick.</td>
             <td data-l="Status">
               Open since 2020.
               <a
@@ -3059,7 +3059,8 @@
               A plugin with a task doesn’t have to change the start parameter.
             </td>
             <td data-l="Status">
-              Reported Dec 2026. Not triaged yet. It asks for
+              Reported Dec 2026. Waiting for Gradle to decide if it belongs in Gradle or the IDE. It
+              asks for
               <a href="#included-builds">included builds</a> too.
             </td>
           </tr>
@@ -3074,7 +3075,7 @@
               transform on Filled module.
             </td>
             <td data-l="Status">
-              Reported Dec 2026. Not triaged yet. The regression is from Aug 2019.
+              Reported Dec 2026. In a Gradle team’s backlog. The regression is from Aug 2019.
             </td>
           </tr>
           <tr>
@@ -3103,6 +3104,8 @@
                 >Our comment on the issue</a
               >
               has a reproducer.
+              <a href="https://github.com/gradle/gradle/pull/40299">gradle#40299</a>
+              (Dec 2026) says it fixes this, with the classpath’s attributes.
             </td>
           </tr>
           <tr>
@@ -3658,7 +3661,7 @@
               >
             </th>
             <td data-l="What it is">Changes existing sources, the normal way</td>
-            <td class="half" data-l="IntelliJ">Untransformed sources.</td>
+            <td class="half" data-l="IntelliJ">Untransformed sources</td>
             <td class="half" data-l="Eclipse">Untransformed sources</td>
           </tr>
           <tr>
@@ -3691,7 +3694,7 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">Untransformed sources.</td>
+            <td class="half" data-l="IntelliJ">Untransformed sources</td>
             <td class="half" data-l="Eclipse">Transformed sources</td>
           </tr>
           <tr>
@@ -3766,7 +3769,7 @@
             <td data-l="What it is">
               Remapping mods, the normal way. Two libraries with made-up names.
             </td>
-            <td class="half" data-l="IntelliJ">Remapped classes, no sources.</td>
+            <td class="half" data-l="IntelliJ">Remapped classes, no sources</td>
             <td class="half" data-l="Eclipse">Sources with the old names</td>
           </tr>
           <tr>
@@ -3789,7 +3792,7 @@
               >
             </th>
             <td data-l="What it is">Generates sources from the classes jar, the normal way</td>
-            <td class="half" data-l="IntelliJ">No sources.</td>
+            <td class="half" data-l="IntelliJ">No sources</td>
             <td class="half" data-l="Eclipse">No sources</td>
           </tr>
           <tr>
@@ -3811,7 +3814,7 @@
               >
             </th>
             <td data-l="What it is">The normal way, with an Eclipse classpath hook</td>
-            <td class="half" data-l="IntelliJ">No sources.</td>
+            <td class="half" data-l="IntelliJ">No sources</td>
             <td class="half" data-l="Eclipse">Generated sources</td>
           </tr>
           <tr>
