@@ -48,6 +48,8 @@ When the `CI` environment variable is `true`, Minecraft isn't decompiled, and yo
 
 `tools/check-errors.sh` makes small builds where preparing the library fails, in a task, in plugin code and in an artifact transform, and says what each IDE does with the error.
 
+`tools/check-race.sh` shows how projects that add tasks to the start parameter at the same time drop each other's. It doesn't need an IDE.
+
 ## A fixed IntelliJ
 
 `tools/intellij-patch` has a fix for [IDEA-379056](https://youtrack.jetbrains.com/issue/IDEA-379056), so IntelliJ keeps the sources that a project offers as a variant.

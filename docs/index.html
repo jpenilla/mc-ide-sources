@@ -1674,6 +1674,11 @@
               “will likely need a public replacement API” (<a
                 href="https://github.com/gradle/gradle/pull/38179"
                 >gradle#38179</a
+              >). Projects are also configured in parallel then, so two that add tasks at once can
+              drop each other’s. Locking on the start parameter only helps between plugins that all
+              do it (<a
+                href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-race.sh"
+                ><code>check-race.sh</code></a
               >).
             </p>
             <p>
@@ -3283,6 +3288,10 @@
               ><code>check-errors.sh</code></a
             >
             for <a href="#errors">what an IDE shows when preparing fails</a>,
+            <a href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-race.sh"
+              ><code>check-race.sh</code></a
+            >
+            for <a href="#start-parameter">tasks added at the same time</a>,
             <a href="https://github.com/jpenilla/mc-ide-sources/blob/main/tools/check-click.sh"
               ><code>check-click.sh</code></a
             >
